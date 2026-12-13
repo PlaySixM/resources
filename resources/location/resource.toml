@@ -1,0 +1,7 @@
+[resource]
+id = "location"
+name = "Location"
+version = "0.1.0"
+description = "Read the current server position of an active session."
+scripts = ["main.lua"]
+permissions = ["commands.register", "world.read"]

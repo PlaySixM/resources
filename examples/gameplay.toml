@@ -1,0 +1,3 @@
+# Merge this grant into the dedicated server's existing [grants] table.
+[grants]
+"location" = ["commands.register", "world.read"]
