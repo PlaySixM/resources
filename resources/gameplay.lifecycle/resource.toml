@@ -1,0 +1,8 @@
+[resource]
+id = "gameplay.lifecycle"
+name = "Player lifecycle (reference)"
+version = "1.0.0"
+description = "Respawns dead characters at a spawn point after a delay, including players who return while dead."
+scripts = ["main.lua"]
+config = "config.toml"
+permissions = ["vitals.read", "vitals.manage", "timers"]

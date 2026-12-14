@@ -1,0 +1,7 @@
+[resource]
+id = "online.chat"
+name = "SixM Online lobby chat"
+version = "1.2.0"
+description = "Lobby text chat for everyone on the server, and the player list (name, ping, voice state, operator role)."
+scripts = ["main.lua"]
+permissions = ["sessions.read", "sixm.ui.send", "sixm.players.status", "commands.register"]

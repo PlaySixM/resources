@@ -1,3 +1,15 @@
-# Merge this grant into the dedicated server's existing [grants] table.
+# Merge these grants into the dedicated server's existing [grants] table.
+# A resource gets only the permissions it requests in resource.toml and that are granted here.
 [grants]
 "location" = ["commands.register", "world.read"]
+"online.chat" = ["sessions.read", "sixm.ui.send", "sixm.players.status", "commands.register"]
+"online.freeroam" = ["vitals.manage", "vehicles.read", "vehicles.manage", "commands.register"]
+"vehicles.freeroam" = ["vehicles.read", "vehicles.manage", "world.read", "instances.read", "commands.register"]
+"gameplay.lifecycle" = ["vitals.read", "vitals.manage", "timers"]
+
+# Merge into [player_commands] allowed: the commands players may type.
+# "location" is an operator console command and is not listed.
+[player_commands]
+allowed = ["chat", "players", "player-list", "voice-state",
+           "heal-self", "repair-car", "lock-car", "unlock-car",
+           "spawncar", "dv", "getin", "getout", "vehicle"]

@@ -1,0 +1,11 @@
+[resource]
+id = "vehicles.freeroam"
+name = "Freeroam vehicles (example)"
+version = "1.0.0"
+description = "Players spawn a temporary car, get in and out of nearby vehicles, and their car is cleaned up when they leave."
+scripts = ["main.lua"]
+config = "config.toml"
+permissions = ["vehicles.read", "vehicles.manage", "world.read", "instances.read", "commands.register"]
+
+[dependencies]
+"gameplay.characters" = "^2.0"

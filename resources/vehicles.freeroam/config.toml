@@ -1,0 +1,8 @@
+spawn_distance_m = 4.0   # how far in front of the player a spawned car appears
+board_distance_m = 6.0   # how close a player must be to get in
+idle_despawn_s = 600     # an empty spawned car goes away after this long
+allowed_models = []      # [] allows every catalogue model; restricted models still need an entitlement
+allow_restricted = false  # restricted models (police, emergency) are not spawned here, even for entitled characters
+spawn_cooldown_s = 5      # per character, including immediately after deleting a car
+max_freeroam_vehicles = 32 # share of the vehicle service's global spawn limit
+vehicle_clearance_m = 6.0 # minimum centre distance from other server-tracked cars in the same instance

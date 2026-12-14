@@ -1,0 +1,2 @@
+respawn_delay_ms = 8000
+spawn_point = "spawn.default"   # a [[vitals.spawn_points]] name in gameplay.toml

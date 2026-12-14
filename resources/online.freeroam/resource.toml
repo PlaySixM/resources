@@ -1,0 +1,11 @@
+[resource]
+id = "online.freeroam"
+name = "SixM Online freeroam tools"
+version = "1.0.0"
+description = "Personal freeroam actions: heal yourself, repair, lock and unlock your own spawned car."
+scripts = ["main.lua"]
+config = "config.toml"
+permissions = ["vitals.manage", "vehicles.read", "vehicles.manage", "commands.register"]
+
+[dependencies]
+"gameplay.characters" = "^2.0"
