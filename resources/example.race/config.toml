@@ -1,0 +1,24 @@
+# Settings of example.race (msix.config).
+name = "Harbor sprint"
+radius_m = 12.0        # how close to a checkpoint counts as passing it
+countdown_s = 3
+check_ms = 250         # how often positions are checked
+max_race_s = 600       # a race not finished by then is abandoned
+leaderboard_size = 10
+
+# The checkpoints, in order; the last one is the finish. Placeholder coordinates: replace them
+# with a route on your server's map (metres, world coordinates).
+[[checkpoints]]
+x = 100.0
+y = 100.0
+z = 10.0
+
+[[checkpoints]]
+x = 300.0
+y = 120.0
+z = 12.0
+
+[[checkpoints]]
+x = 420.0
+y = 300.0
+z = 15.0
