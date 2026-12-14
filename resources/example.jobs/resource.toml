@@ -1,0 +1,16 @@
+[resource]
+id = "example.jobs"
+name = "Courier job (example)"
+version = "1.0.0"
+description = "A delivery job: players start a shift, drive to each stop and are paid per delivery. Player commands, timers, positions, salaries, the store, events and UI events."
+authors = ["SixM"]
+scripts = ["main.lua"]
+config = "config.toml"
+# economy.admin creates money (the salary): grant it only to resources you trust.
+permissions = ["commands.register", "sessions.read", "world.read", "economy.admin", "store", "ui.events"]
+
+# gameplay.toml:
+#   [grants]
+#   "example.jobs" = ["commands.register", "sessions.read", "world.read", "economy.admin", "store", "ui.events"]
+#   [player_commands]
+#   allowed = [..., "job-start", "job-quit", "job-status"]

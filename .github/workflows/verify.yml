@@ -13,3 +13,6 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y lua5.4
           for t in tests/*.lua; do lua5.4 "$t"; done
+          for d in resources/*/; do
+            if [ -f "$d/test.lua" ]; then lua5.4 tools/sixm_test.lua "$d"; fi
+          done

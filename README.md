@@ -9,8 +9,13 @@ Example Lua resources for a SixM server. They match the resources in the SixM 0.
 | `online.freeroam` | Personal actions: `heal-self`, `repair-car`, `lock-car`, `unlock-car`. Each acts on the caller only | `gameplay.characters`, `vehicles.freeroam` |
 | `vehicles.freeroam` | One spawned car each: `spawncar <model>`, `dv`, `getin [seat]`, `getout`, `vehicle` | `gameplay.characters` |
 | `gameplay.lifecycle` | Respawns dead characters at a spawn point after a delay, including players who return while dead | nothing else |
+| `example.jobs` | A courier job: `/job-start`, `/job-status`, `/job-quit`; paid at each stop, deliveries kept in the store (SixM 0.2.38) | nothing else |
+| `example.shop` | A shop with an in-game page (`ui/shop`): catalog and buy methods, a daily limit, a purchase event (SixM 0.2.38) | `gameplay.shops` |
+| `example.race` | A checkpoint time trial: `/race-start`, `/race-leave`, `/race-top`; personal bests and a leaderboard (SixM 0.2.38) | nothing else |
 
-`gameplay.characters` is the server package's character resource. It is not in this repository.
+`gameplay.characters` and `gameplay.shops` are the server package's character and shop resources. They are not in this repository.
+
+The `example.*` resources need SixM 0.2.38. Each `resource.toml` lists its `[grants]` and `[player_commands]` lines. Their coordinates in `config.toml` are placeholders: replace them with places on your map. The [developer guides](https://github.com/PlaySixM/docs/blob/main/developers/examples.md) explain them.
 
 ## Install
 
@@ -33,6 +38,11 @@ Run the offline tests from this directory with Lua 5.4. They stub the server API
 
 ```sh
 for t in tests/*.lua; do lua5.4 "$t"; done
+for d in resources/*/; do [ -f "$d/test.lua" ] && lua5.4 tools/sixm_test.lua "$d"; done
 ```
+
+The `example.*` resources keep their tests in `test.lua` next to the scripts, for the test harness
+`tools/sixm_test.lua` (a copy of the SDK's `lua/sixm_test.lua`). A SixM 0.2.38 server runs the same
+tests without Lua installed: `sixm-server --test-resource resources/example.jobs`.
 
 `vehicles.freeroam` has no offline test yet. Its spawn placement checks only the cars and players the server knows about, not terrain or traffic.

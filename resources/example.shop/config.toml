@@ -1,0 +1,19 @@
+# Settings of example.shop (msix.config).
+shop_id = "example.shop.corner"
+name = "Corner shop"
+currency = "USD"
+daily_limit = 20        # items one character may buy per day
+max_quantity = 10       # items in one purchase
+
+# What the shop sells (items defined by gameplay.shops). price in cents; stock -1 = unlimited.
+[[listings]]
+def_id = "water"
+label = "Bottle of water"
+price = 120
+stock = -1
+
+[[listings]]
+def_id = "sandwich"
+label = "Sandwich"
+price = 400
+stock = 50

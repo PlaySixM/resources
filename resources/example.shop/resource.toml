@@ -1,0 +1,18 @@
+[resource]
+id = "example.shop"
+name = "Corner shop with a page (example)"
+version = "1.0.0"
+description = "A shop players use from an in-game page: UI methods (catalog, buy), a UI event, the gameplay shop service, a daily limit in the store, and a dependency."
+authors = ["SixM"]
+scripts = ["main.lua"]
+config = "config.toml"
+permissions = ["commands.register", "gameplay.define", "shops.buy", "economy.read", "ui.methods", "ui.events", "store"]
+
+# gameplay.shops defines the items this shop sells (water, sandwich), so it starts first.
+[dependencies]
+"gameplay.shops" = "^1.0"
+
+# gameplay.toml:
+#   [grants]
+#   "example.shop" = ["commands.register", "gameplay.define", "shops.buy", "economy.read", "ui.methods", "ui.events", "store"]
+# The page is ui/shop (copy it into the game's ui_host/ui/shop until servers send pages).
