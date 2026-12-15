@@ -1,0 +1,51 @@
+name: Bug report
+description: An example resource or server mode does not work as documented.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Security problems go through private reporting instead (the **Security** tab, **Report a vulnerability**).
+        Remove account ids, tokens, keys and IP addresses from anything you paste.
+  - type: input
+    id: version
+    attributes:
+      label: SixM version
+      description: The launcher version (Settings), or the server's `VERSION` file / `sixm status`.
+      placeholder: "0.2.38"
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Platform
+      placeholder: "Windows 11 x64 / Ubuntu 24.04 / Pterodactyl"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. ...
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected and what happened
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or console output (redacted)
+      render: text
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Before you submit
+      options:
+        - label: I removed tokens, keys, account ids and IP addresses from this report.
+          required: true

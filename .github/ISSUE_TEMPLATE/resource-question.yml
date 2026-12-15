@@ -1,0 +1,40 @@
+name: Scripting question
+description: Help writing a Lua resource or a UI page.
+labels: ["question", "scripting"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The [scripting manual](https://github.com/PlaySixM/docs/blob/main/developers/README.md), the [reference](https://github.com/PlaySixM/docs/blob/main/reference/README.md) and the [cookbook](https://github.com/PlaySixM/docs/blob/main/cookbook/README.md) cover most questions. Open-ended questions and ideas fit better in [Q&A](https://github.com/PlaySixM/docs/discussions/categories/q-a).
+  - type: input
+    id: version
+    attributes:
+      label: SixM server version
+      placeholder: "0.2.38"
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: What you want your resource to do
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: The smallest code that shows the problem
+      description: Your resource.toml and the relevant part of main.lua or test.lua.
+      render: lua
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: The error, the test output, or what the player saw.
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I searched the docs and the cookbook.
+          required: true

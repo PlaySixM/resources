@@ -1,3 +1,7 @@
 # Report a vulnerability
 
-Use the repository's private vulnerability reporting form when enabled. While the repository is in private staging, contact its owner privately. Include the affected release, expected behavior and a minimal redacted description. Do not attach credentials, live account records, private keys, raw network captures or crash dumps to a public issue.
+Report security problems privately through [GitHub's private vulnerability reporting](https://github.com/PlaySixM/resources/security/advisories/new). Do not open a public issue or discussion for them.
+
+Include the affected SixM version, what you expected, what happened and the smallest way to reproduce it. Do not attach credentials, account tokens, private keys, server `sixm-data/state` files, raw network captures or crash dumps. A maintainer will ask privately for anything more.
+
+A problem in the server itself (a permission a resource can get around, a sandbox escape) is welcome here too. It reaches the same maintainers.

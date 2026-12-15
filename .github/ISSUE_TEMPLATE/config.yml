@@ -1,0 +1,17 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Server hosting help
+    url: https://github.com/PlaySixM/server/issues/new?template=hosting-help.yml
+    about: Installing or running a SixM server. Asked in the server repository.
+  - name: Questions, ideas and show-and-tell
+    url: https://github.com/PlaySixM/docs/discussions
+    about: Open-ended questions about scripting or hosting, and resources you made.
+  - name: Chat with the community
+    url: https://discord.gg/SJ6qagzNJ2
+    about: The SixM Discord, for players, hosts and developers.
+  - name: Account or sign-in problem
+    url: https://sixm.win/support/
+    about: Accounts are handled on sixm.win, not in these repositories.
+  - name: Report a vulnerability
+    url: https://github.com/PlaySixM/resources/security/advisories/new
+    about: Report security problems privately. Never in a public issue.
