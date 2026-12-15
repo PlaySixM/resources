@@ -105,12 +105,19 @@ sixm-server --check-resources resources <server data>/resources --config example
     `clock`, `date` and `difftime`. `require("lib.util")` loads `lib/util.lua` from the resource's
     own folder, nothing else.
 
+### Pages
+
+16. A page (`[client] ui`) loads its code from a `.js` file (inline `<script>` and `on...=`
+    attributes never run: `script-src 'self'`) and lists every method it calls in the page folder's
+    `api.json` with the permission `app.call:<method>`. `sixm-server --check-resources` warns about
+    both.
+
 ### Tests
 
-16. Every change comes with tests in `test.lua`: the normal case, each refusal (no character,
+17. Every change comes with tests in `test.lua`: the normal case, each refusal (no character,
     bad input, `s:deny(permission)`), time (`s:advance(ms)` for timers and cooldowns) and money
     moving once (request keys differ, a retry pays nothing).
-17. Stub gameplay services with `s:stub(name, fn, permission)` and make stubs raise the real error
+18. Stub gameplay services with `s:stub(name, fn, permission)` and make stubs raise the real error
     codes (`error("insufficient-funds: ...", 0)`).
 
 ### Never

@@ -6,6 +6,9 @@ local heal_ms = math.max(1, math.min(600, cfg.heal_cooldown_s or 30)) * 1000
 local repair_ms = math.max(1, math.min(600, cfg.repair_cooldown_s or 15)) * 1000
 local car_resource = cfg.car_resource or "vehicles.freeroam"
 local next_heal, next_repair = {}, {}
+-- No full heal in the middle of a fight: heal-self waits this long after the character last took damage.
+local combat_lock_ms = math.max(0, math.min(600, cfg.combat_lock_s or 10)) * 1000
+local last_hit = {}
 
 local function character(session)
   local id = msix.resources.call("gameplay.characters", "character_of", session)
@@ -27,8 +30,17 @@ local function gate(map, id, ms, what)
   map[id] = now + ms
 end
 
+if msix.on then
+  msix.on("gameplay.player.damaged", function(e) if e.character_id then last_hit[e.character_id] = msix.time.now_ms() end end)
+  msix.on("gameplay.player.respawned", function(e) if e.character_id then last_hit[e.character_id] = nil end end)
+end
+
 msix.commands.register("heal-self", "heal-self <session>: restore your own health", function(args)
   local id = character(args[1])
+  local hit = last_hit[id]
+  if hit and msix.time.now_ms() - hit < combat_lock_ms then
+    error("in-combat: you were hurt moments ago; heal in " .. math.ceil((combat_lock_ms - (msix.time.now_ms() - hit)) / 1000) .. " s", 0)
+  end
   gate(next_heal, id, heal_ms, "heal")
   local v = msix.players.heal({character_id = id, amount = 1000000})
   return string.format("healed: %d/%d", v.health, v.max_health)

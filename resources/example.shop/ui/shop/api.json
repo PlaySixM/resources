@@ -1,0 +1,4 @@
+{"methods": {
+  "example.shop.catalog": {"permission": "app.call:example.shop.catalog"},
+  "example.shop.buy": {"permission": "app.call:example.shop.buy"}
+}}

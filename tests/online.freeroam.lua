@@ -1,7 +1,8 @@
 -- Offline test: lua5.4 tests/online.freeroam.lua (from the repository root). Stubs the server API.
 local now, cars, healed, repaired, locks = 0, {}, {}, {}, {}
-local cmds = {}
-msix = {config = {heal_cooldown_s = 30, repair_cooldown_s = 15},
+local cmds, handlers = {}, {}
+msix = {config = {heal_cooldown_s = 30, repair_cooldown_s = 15, combat_lock_s = 10},
+  on = function(e, f) handlers[e] = f end,
   resources = {call = function(_, _, s) return ({s1 = "c1", s2 = "c2"})[s] end},
   time = {now_ms = function() return now end},
   players = {heal = function(q) healed[#healed+1] = q.character_id; return {health = 100, max_health = 100} end},
@@ -14,6 +15,13 @@ local function run(n, s) local ok, r = pcall(cmds[n], {s}); return ok, r end
 assert(select(2, run("heal-self", "s1")) == "healed: 100/100")
 local ok, r = run("heal-self", "s1"); assert(not ok and r:find("too%-fast"), "heal cooldown")
 now = 31000; assert(run("heal-self", "s1"), "heal after cooldown")
+-- No full heal in the middle of a fight; a respawn ends the lock.
+now = 62000; handlers["gameplay.player.damaged"]({character_id = "c1"})
+now = 65000; ok, r = run("heal-self", "s1"); assert(not ok and r:find("in%-combat"), "no heal right after taking damage")
+now = 72000; assert(run("heal-self", "s1"), "heal once the fight is over")
+now = 103000; handlers["gameplay.player.damaged"]({character_id = "c1"})
+handlers["gameplay.player.respawned"]({character_id = "c1"})
+now = 106000; assert(run("heal-self", "s1"), "a respawn ends the lock")
 ok, r = run("repair-car", "s1"); assert(not ok and r:find("not%-found"), "no car, no repair")
 cars = {{vehicle_id = "v2", temporary = true, metadata = {resource = "vehicles.freeroam"}, owner = {kind = "character", id = "c2"}},
         {vehicle_id = "v9", temporary = true, metadata = {resource = "other"}, owner = {kind = "character", id = "c1"}}}
@@ -23,4 +31,4 @@ assert(select(2, run("repair-car", "s2")) == "repaired" and repaired[1] == "v2")
 assert(select(2, run("lock-car", "s2")) == "locked" and locks.v2 == true)
 assert(select(2, run("unlock-car", "s2")) == "unlocked" and locks.v2 == false)
 ok, r = run("heal-self", "nobody"); assert(not ok and r:find("no%-character"))
-print("online.freeroam: 10 checks passed")
+print("online.freeroam: 13 checks passed")

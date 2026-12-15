@@ -1,0 +1,18 @@
+[resource]
+id = "example.backend"
+name = "Private backend client (example)"
+version = "1.0.0"
+description = "Calls an external backend (for example a roleplay framework's Node.js API) with msix.http: a health check and an account link with a callback per request (https://github.com/PlaySixM/docs/blob/main/developers/http.md)."
+authors = ["SixM"]
+scripts = ["main.lua"]
+config = "config.toml"
+permissions = ["http.request", "commands.register", "players.notify"]
+
+# gameplay.toml (the server operator):
+#   [grants]
+#   "example.backend" = ["http.request", "commands.register", "players.notify"]
+#   [player_commands]
+#   allowed = [..., "backend-link"]
+#   [http.resources."example.backend"]
+#   allow = ["https://api.example.com/v1/"]                          # nothing else is reachable
+#   headers = { Authorization = { env = "EXAMPLE_BACKEND_TOKEN" } }   # added by the server; the script never sees it

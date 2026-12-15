@@ -273,6 +273,7 @@ local function new_server(case_name)
     listeners = {}, queue = {}, timers = {}, commands = {}, exports = {}, methods = {},
     natives = {}, deps = {}, denied = {}, players = {}, store = {}, config_overrides = {},
     sent = {}, logs = {}, errors = {}, emitted = {}, allow_errors = false, serving = {},
+    http_routes = {}, http_pending = {}, http_done = {}, http_made = {}, http_next = 0,
   }, Server)
   s.manifest = input.manifest
   s.base_config = input.config
@@ -439,6 +440,59 @@ local function install_default_natives(s)
   end)
   native("time.now_ms", "", function() return s.now_ms end)
   native("online.realm", "", function() return "" end)
+  -- msix.http.*: the routes a test adds with s:http(prefix, handler) are the allow list.
+  local function route_of(url)
+    local best
+    for _, r in ipairs(s.http_routes) do
+      if starts(url, r.prefix) and (not best or #r.prefix > #best.prefix) then best = r end
+    end
+    return best
+  end
+  native("http.request", "http.request", function(o)
+    if type(o) ~= "table" or type(o.url) ~= "string" then error("msix.http.request: url is required", 0) end
+    if not o.url:match("^https?://[^/?#]+") then error("msix.http.request: invalid url: the URL must start with https://", 0) end
+    for k in pairs(o) do
+      if k ~= "url" and k ~= "method" and k ~= "headers" and k ~= "body" and k ~= "json" and k ~= "timeout_ms" and k ~= "max_redirects" then
+        error("msix.http.request: unknown option '" .. tostring(k) .. "'", 0)
+      end
+    end
+    local method = string.upper(o.method or "GET")
+    local ok_method = {GET = true, HEAD = true, POST = true, PUT = true, PATCH = true, DELETE = true, OPTIONS = true}
+    if not ok_method[method] then error("msix.http.request: method is GET, HEAD, POST, PUT, PATCH, DELETE or OPTIONS", 0) end
+    if o.body ~= nil and o.json ~= nil then error("msix.http.request: give body or json, not both", 0) end
+    if o.body ~= nil and type(o.body) ~= "string" then error("msix.http.request: body must be a string (use json = {...} for a table)", 0) end
+    if (o.body ~= nil or o.json ~= nil) and (method == "GET" or method == "HEAD") then error("msix.http.request: a " .. method .. " request has no body", 0) end
+    local route = route_of(o.url)
+    if not route then
+      error("not_allowed: " .. o.url .. " is not in the operator's allow list for " .. s.id .. " (gameplay.toml [http] allow; in a test, s:http)", 0)
+    end
+    s.http_next = s.http_next + 1
+    local req = {id = s.http_next, url = o.url, method = method, headers = copy(o.headers or {}), body = o.body, json = copy(o.json)}
+    s.http_made[#s.http_made + 1] = req
+    s.http_pending[#s.http_pending + 1] = {req = req, route = route}
+    return req.id
+  end)
+  native("http.result", "http.request", function(id)
+    local r = s.http_done[id]
+    s.http_done[id] = nil
+    return r
+  end)
+  native("http.poll", "http.request", function()
+    local ids, out = {}, {}
+    for id in pairs(s.http_done) do ids[#ids + 1] = id end
+    table.sort(ids)
+    for _, id in ipairs(ids) do out[#out + 1] = s.http_done[id]; s.http_done[id] = nil end
+    return out
+  end)
+  native("http.cancel", "http.request", function(id)
+    for k, p in ipairs(s.http_pending) do
+      if p.req.id == id then table.remove(s.http_pending, k); return true end
+    end
+    local had = s.http_done[id] ~= nil
+    s.http_done[id] = nil
+    return had
+  end)
+  native("http.allowed", "http.request", function(url) return type(url) == "string" and route_of(url) ~= nil end)
 end
 
 local function build_msix(s)
@@ -625,6 +679,40 @@ function Server:player(p)
 end
 function Server:leave(session) self.players[session] = nil end
 
+-- msix.http.*: a backend the resource may call. Requests whose URL starts with `prefix` go to
+-- handler(request) with request = {id, url, method, headers, body, json}; it returns the response
+-- {status = 200, body = "...", json = {...}, headers = {...}} or a failure {code = "timeout", error = "..."}.
+-- Responses arrive (as the http.response event) on the next s:advance() or s:http_flush().
+function Server:http(prefix, handler)
+  assert(type(prefix) == "string" and prefix:match("^https?://"), "s:http(\"https://host/prefix\", function(request) return {status = 200, json = {...}} end)")
+  self.http_routes[#self.http_routes + 1] = {prefix = prefix, handler = handler}
+  return self
+end
+-- The requests the resource made, in order.
+function Server:http_requests() return copy(self.http_made) end
+function Server:http_flush()
+  self:start()
+  local pending = self.http_pending
+  self.http_pending = {}
+  for _, p in ipairs(pending) do
+    local ok, r = pcall(p.route.handler, copy(p.req))
+    if not ok then error("the s:http handler for " .. p.req.url .. " failed: " .. tostring(r), 0) end
+    r = r or {}
+    local res = {id = p.req.id, url = p.req.url, redirects = 0, duration_ms = 0, headers = copy(r.headers or {})}
+    if r.code then
+      res.ok, res.status, res.body, res.code, res.error = false, 0, "", r.code, r.error or r.code
+    else
+      res.status = r.status or 200
+      res.ok = res.status >= 200 and res.status <= 299
+      res.body = r.body or ""
+      if r.json ~= nil then res.json = copy(r.json); res.headers["content-type"] = res.headers["content-type"] or "application/json" end
+    end
+    self.http_done[p.req.id] = res
+    self.queue[#self.queue + 1] = {name = "http.response", payload = {id = p.req.id, resource = self.id}, source = "host"}
+    self:_deliver()
+  end
+end
+
 -- A host event (any name, including player.* and resource.*), then everything scripts emitted.
 function Server:emit(event, payload)
   self:start()
@@ -635,6 +723,7 @@ end
 -- Moves the clock forward; due timers fire in order (a repeating timer fires once per interval).
 function Server:advance(ms)
   self:start()
+  self:http_flush()
   local target = self.now_ms + ms
   while true do
     table.sort(self.timers, function(a, b) if a.due == b.due then return a.id < b.id end return a.due < b.due end)

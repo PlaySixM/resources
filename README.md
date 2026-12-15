@@ -1,27 +1,49 @@
 # SixM starter resources
 
-Example Lua resources for a SixM server. They match SixM 0.2.39. Each folder under `resources/` has a `resource.toml` that lists the permissions it needs and the resources it depends on. The server grants each resource only the permissions requested in its manifest **and** granted in `gameplay.toml`. The [developer guides](https://github.com/PlaySixM/docs/blob/main/developers/README.md) walk through them.
+Example Lua resources for a SixM server. They match SixM 0.2.40. Each folder under `resources/` has a `resource.toml` that lists the permissions it needs and the resources it depends on. The server grants each resource only the permissions requested in its manifest **and** granted in `gameplay.toml`. The [developer guides](https://github.com/PlaySixM/docs/blob/main/developers/README.md) walk through them.
 
 | Resource | What it does | Needs |
 |---|---|---|
 | `location` | Read-only operator console command: `location <session>` prints the active player's position | nothing else |
 | `online.chat` | Lobby chat for everyone on the server, and the player list (name, ping, voice state and operator role). `lobby_chat = false` in its `[resource_config]` keeps only the player list | nothing else |
-| `online.freeroam` | Personal actions: `heal-self`, `repair-car`, `lock-car`, `unlock-car`. Each acts on the caller only | `gameplay.characters`, `vehicles.freeroam` |
+| `online.freeroam` | Personal actions: `heal-self` (not within `combat_lock_s` of taking damage), `repair-car`, `lock-car`, `unlock-car`. Each acts on the caller only | `gameplay.characters`, `vehicles.freeroam` |
 | `vehicles.freeroam` | One spawned car each: `spawncar <model>`, `dv`, `getin [seat]`, `getout`, `vehicle` | `gameplay.characters` |
 | `gameplay.lifecycle` | Respawns dead characters at a spawn point after a delay, including players who return while dead | nothing else |
 | `example.jobs` | A courier job: `job-start`, `job-status`, `job-quit`, a timer that checks positions, a salary per delivery with a request key, the store, UI events, an export | nothing else |
-| `example.shop` | A shop with an in-game page (`ui/shop`, F7): page methods, refusals as codes, the gameplay shop service, a daily limit in the store. Its page is listed under `[client] ui` | `gameplay.shops` |
+| `example.shop` | A shop with an in-game page (`ui/shop`, F7): page methods, refusals as codes, the gameplay shop service, a daily limit in the store. Its page is listed under `[client] ui` and declares its methods in `api.json` | `gameplay.shops` |
 | `example.race` | A checkpoint time trial: `race-start`, `race-leave`, `race-top`, split times, personal bests and a leaderboard in the store | nothing else |
 | `example.board` | A message board for a page: methods, events to everyone, paging through the store | nothing else |
+| `example.backend` | Calls your own backend with `msix.http` (0.2.40): an operator health check (`backend-ping`) and a player command that links the caller's account (`backend-link <code>`), one callback per request. The server owner lists the backend's URL in `gameplay.toml [http]` | nothing else |
+| `online.missions` | SixM Online co-op missions: data-driven stages (`collect`, `reach`, `hold`, `custom`), a lobby with a ready step, per-mission player caps, idle members dropped, and rewards paid by `online.activities` with per-account cooldowns and daily caps in the store. `mission list`, `start <id>`, `ready`, `leave`, `kick <name>`. Its two missions' points are positions recorded on the road and still need an in-game check | `gameplay.characters`, `online.activities` |
 | `roleplay.core` | The roleplay base: starting money, `/money`, `/pay`, `/deposit`, `/withdraw`, `/id`, `/use` | `gameplay.characters` |
 | `roleplay.chat` | In-character chat within range, `/me`, `/do`, `/ooc`, `/looc`, `/whisper`, `/shout`; channels and ranges are configuration | nothing else |
 | `roleplay.jobs` | Jobs with grades and duty, salaries on duty, `/hire`, `/promote`, `/fire` | `roleplay.core` |
 
 `gameplay.characters` is the server package's character resource. It is not in this repository. `gameplay.shops` (needed by `example.shop`, and started by the roleplay mode with `gameplay.apartments`) is not in a server package or this repository yet.
 
-The SixM Online resources (`online.progression`, `online.activities`, `online.races`, `online.sessions`, `online.homes`, `online.garage`, `online.creator`) ship with the server: under `presets/freeroam/resources/` in a server package and in `examples/` of the launcher's install folder. [SixM Online for resource developers](https://github.com/PlaySixM/docs/blob/main/developers/sixm-online.md) describes their exports, events and rules.
+The other SixM Online resources (`online.progression`, `online.activities`, `online.races`, `online.sessions`, `online.homes`, `online.garage`, `online.creator`, `online.social`, `online.minigolf`, `online.pool`) ship with the server, not in this repository: under `presets/freeroam/resources/` in a server package and in `examples/` of the launcher's install folder. `online.missions` needs `online.activities` from there. [SixM Online for resource developers](https://github.com/PlaySixM/docs/blob/main/developers/sixm-online.md) describes their exports, events and rules.
 
 `modes/` holds the built-in [server modes](https://github.com/PlaySixM/docs/blob/main/developers/server-modes.md) as files (`freeroam`, `online`, `roleplay`) to read or copy into a data folder's `modes/` folder, and `modes/gameplay.toml`, a complete `gameplay.toml` for a server set up by mode. The roleplay resources are meant for `mode = "roleplay"`, which turns off `online.chat`'s lobby chat so that `roleplay.chat` owns the `chat` command.
+
+## Pages
+
+A page a resource sends to players (`[client] ui`) runs under the Content-Security-Policy
+`script-src 'self'`: inline `<script>` code and `onclick="..."` attributes never run, so load your
+code from a `.js` file in the page folder. Every method the page calls with `msix.request` must be
+listed in the page folder's `api.json` with the permission `app.call:<method>`, as in
+[`example.shop`'s](resources/example.shop/ui/shop/api.json):
+
+```json
+{"methods": {
+  "example.shop.catalog": {"permission": "app.call:example.shop.catalog"},
+  "example.shop.buy": {"permission": "app.call:example.shop.buy"}
+}}
+```
+
+A method that is not listed fails inside the page before it reaches the server.
+`sixm-server --check-resources` warns about a page without `api.json` and about inline scripts.
+[Send your pages to players](https://github.com/PlaySixM/docs/blob/main/developers/client-content.md)
+has the details.
 
 ## Write your own
 
@@ -42,7 +64,7 @@ Coding agents: [AGENTS.md](AGENTS.md) has the rules (Claude Code reads it throug
 
 For a player command the server inserts the caller's own session as the first argument. A player cannot act for another session. The resources derive the character from that session and check that a car belongs to that character before they change it. A page method reads its caller from `msix.ui.call()`, never from the page's params. Lines that start with `/` are commands: the server runs an operator command or an allowed player command itself and never passes the line to `online.chat` as a message.
 
-`online.chat` sends two UI events with `msix.ui.send`: `online.chat` (`from`, `text`, and `role` for an operator) and `online.notify`. Its `player-list` command returns `{players = [{name, ping_ms?, voice, me, role?}], count}`. Each client reports its own voice state with `voice-state <off|on|talking>`. `talking` lapses to `on` after 3 seconds without a repeat. A player who never reported shows `unavailable`.
+`online.chat` sends two UI events with `msix.ui.send`: `online.chat` (`from`, `text`, and `role` for an operator) and `online.notify`. Its `player-list` command returns `{players = [{name, ping_ms?, voice, me, role?}], count}`. With proximity voice on the server, each player's voice state (`on`, `off`, `talking`) comes from the server's voice relay (`msix.players.status`). Otherwise a client reports its own with `voice-state <off|on|talking>`; `talking` lapses to `on` after 3 seconds without a repeat. A player with neither shows `unavailable`.
 
 ## Test
 

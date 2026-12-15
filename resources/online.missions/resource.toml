@@ -1,0 +1,12 @@
+[resource]
+id = "online.missions"
+name = "SixM Online co-op missions"
+version = "1.0.0"
+description = "Co-op missions (jobs several players do together) as activity type mission.coop of online.activities: per-mission player caps, a lobby with a ready step, data-driven objectives checked from the server's poses, fail and pass, cleanup, and server-paid rewards with daily caps and cooldowns."
+scripts = ["main.lua"]
+config = "config.toml"
+permissions = ["instances.read", "vehicles.read", "world.read", "sessions.read", "store", "sixm.ui.send", "commands.register", "timers"]
+
+[dependencies]
+"gameplay.characters" = "^2.0"
+"online.activities" = "^1.2"

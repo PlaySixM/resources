@@ -1,3 +1,4 @@
 heal_cooldown_s = 30    # per character
+combat_lock_s = 10      # no heal-self within this long of taking damage
 repair_cooldown_s = 15  # per character
 car_resource = "vehicles.freeroam" # only cars spawned by this resource count as "your car"

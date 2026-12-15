@@ -49,6 +49,71 @@ y = 43.542465
 z = 2.792256
 heading = 28.472508
 
+# Crime and combat. The server decides: a game reports where its
+# player's bullets and swings landed and the wanted level it shows; damage, who shares the stars and when they
+# clear are this server's rules.
+[combat]
+enabled = true
+pvp = true                  # damage between players
+firearm_damage = 20         # per hit, before armour (weapons not listed in [combat.weapons])
+melee_damage = 10
+firearm_range_m = 150
+melee_range_m = 2.5         # effective reach of a punch (plus at most 1 m for moving players)
+melee_cone_deg = 90         # a punch: the victim in the attacker's front half (closer than 1.5 m: any direction)
+firearm_cone_deg = 100      # on foot, a shot must be within this of the shooter's heading (180: no check)
+hits_per_second = 12        # hit budget per attacker
+victim_damage_per_second = 100  # player damage one victim takes a second, from everyone together (0: no cap)
+spawn_protection_s = 5      # after a respawn: no player damage either way (ends when the player attacks)
+teleport_protection_s = 15  # after any teleport (the join, a respawn, a home, a door, a race respawn, a menu teleport):
+                            # full health and no damage of any kind (ends when the player attacks); 0: off
+teleport_heal_lock_s = 30   # no heal to full within this long of another player's hit (the protection still applies)
+regen = true                # the server regenerates health (the game's own recharge is switched off). Only for
+                            # players whose game shows the server's health ([ui] profile "online")
+regen_delay_s = 8           # since the last damage
+regen_per_tick = 2          # health per second
+regen_cap_percent = 50      # of the maximum (a teleport heals to full; see teleport_protection_s)
+respawn_fallback_s = 30     # a dead character nobody respawned is respawned by the server
+respawn_at_home = true      # a character's home counts as a safe point
+wanted_clear_on_death = true
+item_combat_lock_s = 10     # no item within this long of taking damage (0: any time)
+
+[combat.wanted]
+share = true                # the occupants of a wanted player's vehicle become wanted too (nobody else: being
+                            # close by is not enough); a player who loses the police stays clear
+vehicle = true
+min_change_ms = 1000        # one change of a player's own level a second (a later report waits)
+min_level = 1
+drop = 0                    # shared stars = the origin's minus this (at least one)
+max_level = 5
+
+# Where a dead character comes back: the nearest of these (and its home) to where it died. Add hospitals: stand
+# at the entrance in game and send the player command "where" (it answers the server position).
+[[combat.respawn_points]]
+name = "marina"
+x = -33.074890
+y = 43.542465
+z = 2.792256
+heading = 28.472508
+
+# Heal and armour items, a fresh stock with every respawn (player command "use-item <name>").
+[[combat.items]]
+name = "snack"
+health = 25
+per_life = 5
+cooldown_s = 3
+
+[[combat.items]]
+name = "medkit"
+health = 100
+per_life = 1
+cooldown_s = 30
+
+[[combat.items]]
+name = "armour"
+armor = 50
+per_life = 2
+cooldown_s = 10
+
 [world]
 start_hour = 12
 start_minute = 0
