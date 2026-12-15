@@ -1,0 +1,7 @@
+# Settings of roleplay.core (msix.config). Override them in gameplay.toml:
+#   [resource_config."roleplay.core"]
+#   starting_cash = 100000
+currency = "USD"
+starting_cash = 50000      # cents a new character starts with in cash (500.00)
+starting_bank = 250000     # and in the bank (2,500.00)
+max_payment = 10000000     # the largest /pay, in cents

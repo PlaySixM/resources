@@ -1,0 +1,30 @@
+# Jobs of roleplay.jobs (msix.config). Salaries are in cents, paid to the bank every
+# pay_interval_s while a player is on duty. A grade with boss = true may hire, fire and promote
+# for its job. Server staff may too: operators whose role is in staff_roles, and anyone holding
+# the permission manage_permission (server.toml [[roles]]). Replace the jobs in gameplay.toml:
+#   [[resource_config."roleplay.jobs".jobs]] ...
+currency = "USD"
+pay_interval_s = 600
+staff_roles = ["owner", "admin"]
+manage_permission = "roleplay.jobs.manage"
+
+[[jobs]]
+id = "police"
+label = "Police"
+grades = [{name = "Cadet", salary = 30000}, {name = "Officer", salary = 40000}, {name = "Sergeant", salary = 50000},
+          {name = "Chief", salary = 65000, boss = true}]
+
+[[jobs]]
+id = "ems"
+label = "Paramedics"
+grades = [{name = "Trainee", salary = 30000}, {name = "Paramedic", salary = 42000}, {name = "Chief", salary = 60000, boss = true}]
+
+[[jobs]]
+id = "mechanic"
+label = "Mechanics"
+grades = [{name = "Apprentice", salary = 25000}, {name = "Mechanic", salary = 35000}, {name = "Owner", salary = 45000, boss = true}]
+
+[[jobs]]
+id = "taxi"
+label = "Taxi"
+grades = [{name = "Driver", salary = 20000}, {name = "Dispatcher", salary = 28000, boss = true}]

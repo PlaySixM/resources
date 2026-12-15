@@ -1,0 +1,44 @@
+# A SixM server set up by mode (PlaySixM/docs: developers/server-modes.md). The first line picks what kind of
+# server this is: "freeroam", "online", "roleplay", or a mode of your own in modes/<name>.toml.
+# Everything the mode decides (resources, grants, player commands, HUD, spawn, world, client
+# options) can be changed below: a section here wins over the mode's, and "name+" / "name-" add to
+# or remove from one of its lists. The server prints {"event":"mode"} at start with what it used.
+mode = "roleplay"
+
+[gameplay]
+server_id = "my-sixm-server"        # unique per server; characters belong to it
+database = "state/gameplay.db"
+authentication = "sixm"             # SixM accounts (the launcher signs players in)
+
+[auth]
+issuer = "https://auth.sixm.win"
+
+[listing]
+visibility = "public"
+
+[operators]
+owners = []                         # your SixM account id ("sxm_...") makes you the owner
+
+# Examples of customising the mode (uncomment):
+# [resources]
+# "start+" = ["acme.taxi"]                      # your own resources
+#
+# [player_commands]
+# "allowed+" = ["taxi"]
+#
+# [grants]
+# "acme.taxi" = ["commands.register", "store"]
+#
+# [resource_config."roleplay.core"]
+# starting_cash = 100000                        # 1,000.00
+#
+# [[vitals.spawn_points]]                       # replaces the mode's spawn points
+# name = "spawn.harbor"
+# x = 120.0
+# y = -340.0
+# z = 12.0
+# heading = 90.0
+#
+# [client.nametags]
+# show = "all"
+# distance_m = 25

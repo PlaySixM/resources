@@ -1,0 +1,82 @@
+# Built-in mode "freeroam": drive and explore together. One character each, your own car from the
+# F8 menu, lobby chat and the player list. No progression, activities or roleplay systems.
+# Docs: PlaySixM/docs: developers/server-modes.md. A data folder's modes/freeroam.toml replaces this file.
+[mode]
+name = "freeroam"
+description = "Freeroam: one character each, your own car, lobby chat and the player list"
+
+[gameplay]
+require_character_to_move = true
+max_characters = 1
+duplicate_login = "reject"
+appearance_file = "runtime-capabilities.json"  # in every server package
+
+[resources]
+start = ["gameplay.characters", "gameplay.lifecycle", "vehicles.freeroam", "online.freeroam", "online.chat"]
+
+[player_commands]
+allowed = ["characters", "character-create", "character-select", "character-menu",
+           "spawncar", "dv", "getin", "getout", "vehicle", "heal-self", "repair-car", "lock-car", "unlock-car",
+           "player-list", "voice-state", "chat", "players"]
+no_session = []
+
+[grants]
+"gameplay.characters" = ["sessions.read", "sessions.manage", "characters.manage", "characters.data", "commands.register"]
+"gameplay.lifecycle" = ["vitals.read", "vitals.manage", "timers"]
+"vehicles.freeroam" = ["vehicles.read", "vehicles.manage", "world.read", "instances.read", "commands.register"]
+"online.freeroam" = ["vitals.manage", "vehicles.read", "vehicles.manage", "commands.register"]
+"online.chat" = ["sessions.read", "sixm.ui.send", "sixm.players.status", "commands.register"]
+
+[listing]
+mode = "freeroam"
+
+[ui]
+profile = "online"
+resources = ["hud", "notifications", "chat", "players"]
+hud_modules = []
+
+[vitals]
+runtime_respawn = true
+respawn_health = 0
+respawn_clears_armor = true
+
+# Where characters appear: replace with your own in gameplay.toml ([[vitals.spawn_points]] there
+# replaces this list).
+[[vitals.spawn_points]]
+name = "spawn.default"
+x = -33.074890
+y = 43.542465
+z = 2.792256
+heading = 28.472508
+
+[world]
+start_hour = 12
+start_minute = 0
+time_scale = 1.0
+
+[world.density]
+traffic = 0.6
+pedestrians = 0.6
+
+[world.capabilities]
+clock = true
+density_channels = ["traffic", "pedestrians"]
+weathers = []
+
+[instances]
+default_instance = "world"
+
+[vehicles]
+# The vehicle models players may spawn (in every server package).
+catalogue_file = "vehicle-catalogue.json"
+track_driver_pose = false
+driver_wrecks = false
+
+# Sent to every player (ui.profile): see PlaySixM/docs: developers/server-modes.md, "Client options".
+[client.nametags]
+show = "all"
+distance_m = 60
+roles = true
+
+[client.menu]
+sections = ["vehicles", "players", "chat", "voice", "controls", "server_info"]

@@ -1,0 +1,28 @@
+# Settings of example.jobs (msix.config). Override any of them in gameplay.toml:
+#   [resource_config."example.jobs"]
+#   pay = 10000
+currency = "USD"
+pay = 7500             # per delivery, in cents (75.00)
+radius_m = 8.0         # how close to a stop counts as arrived
+check_ms = 1000        # how often positions are checked
+max_shift_s = 1800     # a shift ends by itself after this
+
+# Stops, visited in order and then again from the first. These coordinates are placeholders:
+# replace them with places on your server's map (metres, world coordinates).
+[[stops]]
+name = "Harbor office"
+x = 120.0
+y = -340.0
+z = 12.0
+
+[[stops]]
+name = "North depot"
+x = 480.0
+y = 210.0
+z = 18.0
+
+[[stops]]
+name = "Market street"
+x = -60.0
+y = 95.0
+z = 9.0

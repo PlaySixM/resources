@@ -1,0 +1,13 @@
+[resource]
+id = "example.board"
+name = "Message board (reference)"
+version = "1.1.0"
+description = "A community message board: UI methods, UI events and the store. Copy to resources/ and grant it in gameplay.toml."
+scripts = ["main.lua"]
+permissions = ["ui.methods", "ui.events", "store", "commands.register"]
+
+# gameplay.toml:
+#   [grants]
+#   "example.board" = ["ui.methods", "ui.events", "store", "commands.register"]
+#   [resource_api.ui]
+#   "example.board" = ["board"]        # the page folder (UI id) that shows the board

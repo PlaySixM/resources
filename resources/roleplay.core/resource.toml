@@ -1,0 +1,13 @@
+[resource]
+id = "roleplay.core"
+name = "Roleplay core"
+version = "1.0.0"
+description = "The roleplay mode's base: starting money for new characters, /money, /pay, /deposit, /withdraw, /id, and the item-use hook (/use). Exports for other roleplay resources."
+authors = ["SixM"]
+scripts = ["main.lua"]
+config = "config.toml"
+permissions = ["sessions.read", "characters.read", "characters.data", "economy.read", "economy.transfer", "economy.admin",
+               "inventory.read", "inventory.manage", "players.notify", "commands.register"]
+
+[dependencies]
+"gameplay.characters" = "^2.0"

@@ -1,0 +1,102 @@
+# Built-in mode "roleplay": a minimal roleplay base on the gameplay services. Characters chosen at
+# join, jobs with grades and duty, cash and bank with /pay, shops and inventory, apartments, local
+# in-character chat with /me, /do and /ooc, and staff roles. No races, activities or car spawning.
+# Docs: PlaySixM/docs: developers/server-modes.md and developers/roleplay.md.
+[mode]
+name = "roleplay"
+description = "Roleplay: characters, jobs and duty, money and /pay, shops, apartments, /me /do /ooc chat"
+
+[gameplay]
+require_character_to_move = true
+max_characters = 3
+duplicate_login = "reject"
+appearance_file = "runtime-capabilities.json"  # in every server package
+
+[resources]
+start = ["gameplay.characters", "gameplay.lifecycle", "gameplay.shops", "gameplay.apartments", "online.chat",
+         "roleplay.core", "roleplay.chat", "roleplay.jobs"]
+
+[player_commands]
+allowed = ["characters", "character-create", "character-select", "character-menu", "character-retire",
+           # roleplay.core: money, payments, items
+           "money", "pay", "deposit", "withdraw", "id", "use",
+           # roleplay.chat: local chat and its commands
+           "chat", "me", "do", "ooc", "looc", "whisper", "shout",
+           # roleplay.jobs
+           "job", "jobs", "duty", "hire", "fire", "promote",
+           # gameplay.shops and gameplay.apartments
+           "buy", "inventory", "wear", "apartments", "apartment-buy", "apartment-sell", "apartment-invite", "apartment-enter",
+           # online.chat: the player list (its lobby chat is off in this mode)
+           "player-list", "voice-state", "players"]
+no_session = ["apartments"]
+
+[grants]
+"gameplay.characters" = ["sessions.read", "sessions.manage", "characters.manage", "characters.data", "commands.register"]
+"gameplay.lifecycle" = ["vitals.read", "vitals.manage", "timers"]
+"gameplay.shops" = ["gameplay.define", "shops.buy", "inventory.read", "inventory.manage", "commands.register"]
+"gameplay.apartments" = ["gameplay.define", "property.read", "property.manage", "commands.register"]
+"online.chat" = ["sessions.read", "sixm.ui.send", "sixm.players.status", "commands.register"]
+"roleplay.core" = ["sessions.read", "characters.read", "characters.data", "economy.read", "economy.transfer", "economy.admin", "inventory.read", "inventory.manage", "players.notify", "commands.register"]
+"roleplay.chat" = ["sessions.read", "characters.read", "world.read", "sixm.ui.send", "sixm.players.status", "commands.register"]
+"roleplay.jobs" = ["sessions.read", "characters.data", "economy.admin", "sixm.players.status", "sixm.players.permissions", "players.notify", "store", "commands.register"]
+
+# Players choose a character after joining (the character page); a new account gets one first.
+[resource_config."gameplay.characters"]
+auto_create = true
+auto_select = false
+
+# roleplay.chat owns the chat line; online.chat keeps the player list.
+[resource_config."online.chat"]
+lobby_chat = false
+
+[listing]
+mode = "roleplay"
+tags = ["roleplay"]
+
+[ui]
+profile = "online"
+resources = ["hud", "notifications", "chat", "players", "character", "inventory", "bank"]
+hud_modules = ["vitals", "economy", "needs", "voice", "location"]
+
+[vitals]
+runtime_respawn = true
+respawn_health = 0
+respawn_clears_armor = true
+
+# Where characters appear: replace with your own in gameplay.toml ([[vitals.spawn_points]] there
+# replaces this list).
+[[vitals.spawn_points]]
+name = "spawn.default"
+x = -33.074890
+y = 43.542465
+z = 2.792256
+heading = 28.472508
+
+[world]
+start_hour = 9
+start_minute = 0
+time_scale = 1.0
+
+[world.density]
+traffic = 0.8
+pedestrians = 0.8
+
+[world.capabilities]
+clock = true
+density_channels = ["traffic", "pedestrians"]
+weathers = []
+
+[instances]
+default_instance = "world"
+
+[client.nametags]
+show = "staff"          # only operators see name tags; players recognise each other in character
+distance_m = 15
+roles = true
+
+[client.menu]
+sections = ["players", "chat", "voice", "controls", "server_info"]
+
+[client.world]
+wanted_level = false
+police_dispatch = false

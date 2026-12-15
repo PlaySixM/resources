@@ -1,15 +1,37 @@
 # Merge these grants into the dedicated server's existing [grants] table.
 # A resource gets only the permissions it requests in resource.toml and that are granted here.
+# Grants are read at start: restart the server after changing them.
 [grants]
 "location" = ["commands.register", "world.read"]
 "online.chat" = ["sessions.read", "sixm.ui.send", "sixm.players.status", "commands.register"]
 "online.freeroam" = ["vitals.manage", "vehicles.read", "vehicles.manage", "commands.register"]
 "vehicles.freeroam" = ["vehicles.read", "vehicles.manage", "world.read", "instances.read", "commands.register"]
 "gameplay.lifecycle" = ["vitals.read", "vitals.manage", "timers"]
+# economy.admin creates money: grant it only to resources you trust.
+"example.jobs" = ["commands.register", "sessions.read", "world.read", "economy.admin", "store", "ui.events"]
+"example.shop" = ["commands.register", "gameplay.define", "shops.buy", "economy.read", "ui.methods", "ui.events", "store"]
+"example.race" = ["commands.register", "sessions.read", "world.read", "store", "ui.events"]
+"example.board" = ["ui.methods", "ui.events", "store", "commands.register"]
+"roleplay.core" = ["sessions.read", "characters.read", "characters.data", "economy.read", "economy.transfer", "economy.admin",
+                   "inventory.read", "inventory.manage", "players.notify", "commands.register"]
+"roleplay.chat" = ["sessions.read", "characters.read", "world.read", "sixm.ui.send", "sixm.players.status", "commands.register"]
+"roleplay.jobs" = ["sessions.read", "characters.data", "economy.admin", "sixm.players.status", "sixm.players.permissions",
+                   "players.notify", "store", "commands.register"]
+
+# The page folder (UI id) example.board may address with msix.ui.emit{ui = ...}.
+[resource_api.ui]
+"example.board" = ["board"]
 
 # Merge into [player_commands] allowed: the commands players may type.
-# "location" is an operator console command and is not listed.
+# "location" is an operator console command and is not listed. example.shop and example.board are
+# used from their pages, not from the chat. Under mode = "roleplay" the roleplay commands are
+# already allowed; roleplay.chat's "chat" replaces online.chat's lobby chat there.
 [player_commands]
 allowed = ["chat", "players", "player-list", "voice-state",
            "heal-self", "repair-car", "lock-car", "unlock-car",
-           "spawncar", "dv", "getin", "getout", "vehicle"]
+           "spawncar", "dv", "getin", "getout", "vehicle",
+           "job-start", "job-quit", "job-status",
+           "race-start", "race-leave", "race-top",
+           "money", "pay", "deposit", "withdraw", "id", "use",
+           "me", "do", "ooc", "looc", "whisper", "shout",
+           "job", "jobs", "duty", "hire", "fire", "promote"]

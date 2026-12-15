@@ -1,0 +1,48 @@
+# Channels of roleplay.chat (msix.config). Each command is a channel: who hears it (range in metres
+# around the speaker, or 0 for everyone on the server) and how a line looks. {name} is the speaker's
+# character name, {text} what they typed. "chat" is the plain chat line. A channel's command must
+# also be in [player_commands] allowed.
+#
+# In gameplay.toml, extra_channels adds channels and keeps these; channels replaces them all:
+#   [resource_config."roleplay.chat".extra_channels.radio]
+#   range_m = 0
+#   format = "[Radio] {name}: {text}"
+max_length = 200
+rate_ms = 800          # one line per player this often
+
+[channels.chat]
+range_m = 20
+format = "{name} says: {text}"
+kind = "local"
+
+[channels.me]
+range_m = 20
+format = "* {name} {text}"
+kind = "me"
+
+[channels.do]
+range_m = 20
+format = "* {text} (({name}))"
+kind = "do"
+
+[channels.ooc]
+range_m = 0
+format = "[OOC] {name}: {text}"
+kind = "ooc"
+ooc = true             # out of character: shows the account name and operator role
+
+[channels.looc]
+range_m = 20
+format = "[LOOC] {name}: {text}"
+kind = "ooc"
+ooc = true
+
+[channels.whisper]
+range_m = 3
+format = "{name} whispers: {text}"
+kind = "local"
+
+[channels.shout]
+range_m = 50
+format = "{name} shouts: {text}"
+kind = "local"

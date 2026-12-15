@@ -1,38 +1,50 @@
 # SixM starter resources
 
-Example Lua resources for a SixM server. They match the resources in the SixM 0.2.37 server package. Each folder under `resources/` has a `resource.toml` that lists the permissions it needs. The server grants each resource only the permissions requested in its manifest **and** granted in `gameplay.toml`.
+Example Lua resources for a SixM server. They match SixM 0.2.38. Each folder under `resources/` has a `resource.toml` that lists the permissions it needs and the resources it depends on. The server grants each resource only the permissions requested in its manifest **and** granted in `gameplay.toml`. The [developer guides](https://github.com/PlaySixM/docs/blob/main/developers/README.md) walk through them.
 
 | Resource | What it does | Needs |
 |---|---|---|
 | `location` | Read-only operator console command: `location <session>` prints the active player's position | nothing else |
-| `online.chat` | Lobby chat for everyone on the server, and the player list (name, ping, voice state and operator role) | nothing else |
+| `online.chat` | Lobby chat for everyone on the server, and the player list (name, ping, voice state and operator role). `lobby_chat = false` in its `[resource_config]` keeps only the player list | nothing else |
 | `online.freeroam` | Personal actions: `heal-self`, `repair-car`, `lock-car`, `unlock-car`. Each acts on the caller only | `gameplay.characters`, `vehicles.freeroam` |
 | `vehicles.freeroam` | One spawned car each: `spawncar <model>`, `dv`, `getin [seat]`, `getout`, `vehicle` | `gameplay.characters` |
 | `gameplay.lifecycle` | Respawns dead characters at a spawn point after a delay, including players who return while dead | nothing else |
+| `example.jobs` | A courier job: `job-start`, `job-status`, `job-quit`, a timer that checks positions, a salary per delivery with a request key, the store, UI events, an export | nothing else |
+| `example.shop` | A shop with an in-game page (`ui/shop`, F7): page methods, refusals as codes, the gameplay shop service, a daily limit in the store. Its page is listed under `[client] ui` | `gameplay.shops` |
+| `example.race` | A checkpoint time trial: `race-start`, `race-leave`, `race-top`, split times, personal bests and a leaderboard in the store | nothing else |
+| `example.board` | A message board for a page: methods, events to everyone, paging through the store | nothing else |
+| `roleplay.core` | The roleplay base: starting money, `/money`, `/pay`, `/deposit`, `/withdraw`, `/id`, `/use` | `gameplay.characters` |
+| `roleplay.chat` | In-character chat within range, `/me`, `/do`, `/ooc`, `/looc`, `/whisper`, `/shout`; channels and ranges are configuration | nothing else |
+| `roleplay.jobs` | Jobs with grades and duty, salaries on duty, `/hire`, `/promote`, `/fire` | `roleplay.core` |
 
-`gameplay.characters` is the server package's character resource. It is not in this repository.
+`gameplay.characters` is the server package's character resource. It is not in this repository. `gameplay.shops` (needed by `example.shop`, and started by the roleplay mode with `gameplay.apartments`) is not in the 0.2.38 server package or this repository yet.
+
+`modes/` holds the built-in [server modes](https://github.com/PlaySixM/docs/blob/main/developers/server-modes.md) as files (`freeroam`, `online`, `roleplay`) to read or copy into a data folder's `modes/` folder, and `modes/gameplay.toml`, a complete `gameplay.toml` for a server set up by mode. The roleplay resources are meant for `mode = "roleplay"`, which turns off `online.chat`'s lobby chat so that `roleplay.chat` owns the `chat` command.
 
 ## Install
 
 1. Copy a resource folder into your server data's `resources/` directory, for example `sixm-data/resources/online.chat`.
 2. Merge its grant from [examples/gameplay.toml](examples/gameplay.toml) into the `[grants]` table of `gameplay.toml`. Grants are read at start, so restart the server after a grant change.
 3. Players type a command only when it is listed in `[player_commands] allowed`. The example file lists the player commands of these resources.
-4. Run `resource refresh` and then `resource ensure <id>` in the server console, or restart the server.
+4. Run `resource refresh` and then `resource ensure <id>` in the server console, or restart the server. `resource watch on` restarts a resource whenever you save one of its files.
 
-The [hosting guides](https://sixm.win/docs/community-hosting/) explain the data directory, grants and console commands.
+`sixm-server --check-resources <data>/resources` checks the manifests, dependencies, Lua syntax and grants before you start. The [hosting guides](https://github.com/PlaySixM/docs/blob/main/hosting/README.md) explain the data directory, grants and console commands.
 
 ## How player commands stay safe
 
-For a player command the server inserts the caller's own session as the first argument. A player cannot act for another session. The resources derive the character from that session and check that a car belongs to that character before they change it. Lines that start with `/` are operator commands: the server answers them itself and never passes them to `online.chat`.
+For a player command the server inserts the caller's own session as the first argument. A player cannot act for another session. The resources derive the character from that session and check that a car belongs to that character before they change it. A page method reads its caller from `msix.ui.call()`, never from the page's params. Lines that start with `/` are commands: the server runs an operator command or an allowed player command itself and never passes the line to `online.chat` as a message.
 
 `online.chat` sends two UI events with `msix.ui.send`: `online.chat` (`from`, `text`, and `role` for an operator) and `online.notify`. Its `player-list` command returns `{players = [{name, ping_ms?, voice, me, role?}], count}`. Each client reports its own voice state with `voice-state <off|on|talking>`. `talking` lapses to `on` after 3 seconds without a repeat. A player who never reported shows `unavailable`.
 
 ## Test
 
-Run the offline tests from this directory with Lua 5.4. They stub the server API and need no server:
+The tests need no server, game or account. From this directory, with Lua 5.4:
 
 ```sh
-for t in tests/*.lua; do lua5.4 "$t"; done
+for t in tests/*.lua; do lua5.4 "$t"; done                                  # the older script tests
+for r in resources/*/; do [ -f "$r/test.lua" ] && lua5.4 tools/sixm_test.lua "${r%/}"; done
 ```
 
-`vehicles.freeroam` has no offline test yet. Its spawn placement checks only the cars and players the server knows about, not terrain or traffic.
+`tools/sixm_test.lua` is a copy of the [SDK](https://github.com/PlaySixM/sdk)'s `lua/sixm_test.lua`. A server runs the same tests with `sixm-server --test-resource resources/<id>`.
+
+`vehicles.freeroam` and `example.board` have no offline test yet. The vehicle spawn placement checks only the cars and players the server knows about, not terrain or traffic.

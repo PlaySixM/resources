@@ -1,0 +1,15 @@
+[resource]
+id = "example.race"
+name = "Checkpoint race (example)"
+version = "1.0.0"
+description = "A time trial through checkpoints: countdown, checkpoint detection from the server's positions, split times, personal bests and a leaderboard in the store, UI events and an export."
+authors = ["SixM"]
+scripts = ["main.lua"]
+config = "config.toml"
+permissions = ["commands.register", "sessions.read", "world.read", "store", "ui.events"]
+
+# gameplay.toml:
+#   [grants]
+#   "example.race" = ["commands.register", "sessions.read", "world.read", "store", "ui.events"]
+#   [player_commands]
+#   allowed = [..., "race-start", "race-leave", "race-top"]

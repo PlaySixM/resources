@@ -35,7 +35,10 @@ local function clean(words)
   return text:sub(1, 120)
 end
 
-msix.commands.register("chat", "chat <session> <text...>: say something to everyone on the server", function(args)
+-- lobby_chat = false (gameplay.toml [resource_config."online.chat"], as the roleplay mode sets it): another
+-- resource owns the chat line (roleplay.chat); this one keeps the player list.
+local lobby_chat = (msix.config or {}).lobby_chat ~= false
+if lobby_chat then msix.commands.register("chat", "chat <session> <text...>: say something to everyone on the server", function(args)
   local session = args[1]
   local text = clean(args)
   if text == "" then error("invalid: type a message", 0) end
@@ -49,7 +52,7 @@ msix.commands.register("chat", "chat <session> <text...>: say something to every
     pcall(msix.ui.send, {session = s.session, name = "online.notify", data = {text = (from .. ": " .. text):sub(1, 120)}})
   end
   return "sent"
-end)
+end) end
 
 -- The player list (Page Up). Each player's own client reports their voice chat state:
 -- "voice-state <session> <off|on|talking>" from a player's own client (the server inserts the session,

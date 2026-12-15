@@ -1,0 +1,9 @@
+[resource]
+id = "roleplay.chat"
+name = "Roleplay chat"
+version = "1.0.0"
+description = "Chat for roleplay: in-character speech within range, /me and /do actions, /ooc out of character for everyone, /looc nearby, /whisper and /shout. Channels and ranges are configuration."
+authors = ["SixM"]
+scripts = ["main.lua"]
+config = "config.toml"
+permissions = ["sessions.read", "characters.read", "world.read", "sixm.ui.send", "sixm.players.status", "commands.register"]

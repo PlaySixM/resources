@@ -1,0 +1,29 @@
+# Built-in mode "online": the SixM Online experience. Freeroam plus activities and on-foot trials,
+# public, solo and invite-only sessions, homes, and rank and RP (on an official realm only; a
+# community server keeps progression inactive). Docs: PlaySixM/docs: developers/server-modes.md.
+[mode]
+name = "online"
+description = "SixM Online: freeroam with activities, races, sessions, homes and progression"
+extends = "freeroam"
+
+[resources]
+"start+" = ["online.progression", "online.activities", "online.races", "online.sessions", "online.homes"]
+
+[player_commands]
+"allowed+" = ["online-profile", "activities", "activity-join", "activity-leave", "activity-invite", "race",
+              "online-session", "session-public", "session-solo", "session-invite-only", "session-invite", "session-accept",
+              "home", "home-move", "home-spawn", "home-route"]
+
+[grants]
+"online.progression" = ["sessions.read", "characters.read", "characters.manage", "characters.data", "economy.read", "sixm.ui.send", "sixm.online.policy", "commands.register"]
+"online.activities" = ["instances.read", "sessions.read", "economy.read", "economy.admin", "characters.data", "sixm.ui.send", "commands.register", "timers"]
+"online.races" = ["instances.read", "vehicles.read", "world.read", "sessions.read", "sixm.ui.send", "commands.register", "timers"]
+"online.sessions" = ["sessions.read", "instances.read", "instances.manage", "sixm.ui.send", "commands.register", "timers"]
+"online.homes" = ["world.read", "timers", "sessions.read", "characters.data", "sixm.online.spawn", "sixm.ui.send", "commands.register"]
+
+# Vehicle races wait for a native vehicle capability; on-foot trials are the live activity.
+[resource_config."online.races"]
+vehicles_enabled = false
+
+[listing]
+mode = "online"
