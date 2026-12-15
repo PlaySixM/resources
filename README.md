@@ -1,6 +1,6 @@
 # SixM starter resources
 
-Example Lua resources for a SixM server. They match SixM 0.2.38. Each folder under `resources/` has a `resource.toml` that lists the permissions it needs and the resources it depends on. The server grants each resource only the permissions requested in its manifest **and** granted in `gameplay.toml`. The [developer guides](https://github.com/PlaySixM/docs/blob/main/developers/README.md) walk through them.
+Example Lua resources for a SixM server. They match SixM 0.2.39. Each folder under `resources/` has a `resource.toml` that lists the permissions it needs and the resources it depends on. The server grants each resource only the permissions requested in its manifest **and** granted in `gameplay.toml`. The [developer guides](https://github.com/PlaySixM/docs/blob/main/developers/README.md) walk through them.
 
 | Resource | What it does | Needs |
 |---|---|---|
@@ -17,9 +17,17 @@ Example Lua resources for a SixM server. They match SixM 0.2.38. Each folder und
 | `roleplay.chat` | In-character chat within range, `/me`, `/do`, `/ooc`, `/looc`, `/whisper`, `/shout`; channels and ranges are configuration | nothing else |
 | `roleplay.jobs` | Jobs with grades and duty, salaries on duty, `/hire`, `/promote`, `/fire` | `roleplay.core` |
 
-`gameplay.characters` is the server package's character resource. It is not in this repository. `gameplay.shops` (needed by `example.shop`, and started by the roleplay mode with `gameplay.apartments`) is not in the 0.2.38 server package or this repository yet.
+`gameplay.characters` is the server package's character resource. It is not in this repository. `gameplay.shops` (needed by `example.shop`, and started by the roleplay mode with `gameplay.apartments`) is not in a server package or this repository yet.
+
+The SixM Online resources (`online.progression`, `online.activities`, `online.races`, `online.sessions`, `online.homes`, `online.garage`, `online.creator`) ship with the server: under `presets/freeroam/resources/` in a server package and in `examples/` of the launcher's install folder. [SixM Online for resource developers](https://github.com/PlaySixM/docs/blob/main/developers/sixm-online.md) describes their exports, events and rules.
 
 `modes/` holds the built-in [server modes](https://github.com/PlaySixM/docs/blob/main/developers/server-modes.md) as files (`freeroam`, `online`, `roleplay`) to read or copy into a data folder's `modes/` folder, and `modes/gameplay.toml`, a complete `gameplay.toml` for a server set up by mode. The roleplay resources are meant for `mode = "roleplay"`, which turns off `online.chat`'s lobby chat so that `roleplay.chat` owns the `chat` command.
+
+## Write your own
+
+Start from the [SDK](https://github.com/PlaySixM/sdk)'s template: `sdk/tools/new-project.sh my-resources acme.hello` (or `new-project.ps1` on Windows) makes a project with a tested resource, editor settings and agent rules. The [quickstart](https://github.com/PlaySixM/docs/blob/main/developers/quickstart.md) runs it on a local server in about five minutes.
+
+Coding agents: [AGENTS.md](AGENTS.md) has the rules (Claude Code reads it through `CLAUDE.md`, Copilot through `.github/copilot-instructions.md`, Cursor through `.cursor/rules/`). Clone the SDK next to this repository so `.luarc.json` gives VS Code completion for every `msix.*` function.
 
 ## Install
 
