@@ -1,0 +1,122 @@
+# online.missions: co-op missions, activity type "mission.coop" of online.activities.
+# Design and rules: https://github.com/PlaySixM/docs/blob/main/developers/sixm-online.md
+
+tick_ms = 250              # how often poses are read and objectives checked
+lobby_ms = 60000           # longest a lobby waits; it starts at once when everyone in it is ready
+countdown_s = 3
+start_join = true          # walking into a mission's start area joins that mission's open lobby (never creates one)
+max_runs = 6               # missions in a lobby or running at once on this server (each mission also has max_runs)
+max_players_cap = 8        # no mission may allow more players than this (server-side cost)
+active_radius_m = 50.0     # taking part (needed for a reward and to count in the team): once this close to a
+min_move_m = 30.0          # current objective, and at least this much accepted movement during the run
+vertical_tolerance_m = 8.0 # an objective counts within its radius horizontally and this far above or below it
+max_gap_ms = 1500          # observations missing longer than this break a player's path (nothing counts across it)
+# Idle members (one stranger must not block a run): "all", "half" and N stages count only members seen moving
+# idle_move_m within idle_s or standing in the area; a member with no participation (not moving, not near an
+# objective) for idle_kick_s is dropped and the others carry on. "mission kick <name>": the host at once, or a majority.
+idle_s = 45
+idle_kick_s = 120          # 0: never drop idle members
+idle_move_m = 5.0
+
+# Rewards are paid by online.activities (once per run and character, ledger key activity:<run>:<character>).
+# These limits are per account and survive restarts (msix.store, keyed by the UTC day).
+[rewards]
+daily_cash_cap = 60000     # whole dollars per account per UTC day, all missions together
+daily_rp_cap = 8000        # RP per account per UTC day, all missions together
+max_cash_per_run = 20000   # a mission's configured cash may not exceed this (online.activities caps at 25000)
+max_rp_per_run = 3000
+
+# Movement plausibility (the same rule as online.races): a pose further from the last accepted one than
+# max_mps * tolerance * elapsed + slack_m is refused, and nothing counts on the path into the next accepted pose.
+[speed]
+foot_max_mps = 12.0
+foot_tolerance = 1.25
+vehicle_max_mps = 90.0
+vehicle_tolerance = 1.2
+slack_m = 3.0
+
+# Tests only: the resource allowed to replace poses (event online.test.pose). Empty in every preset.
+test_pose_resource = ""
+
+# Resources allowed to finish or fail a "custom" stage (minigames and community stages): exports stage_done and fail.
+stage_resources = []
+
+# ---- missions ---------------------------------------------------------------------------------------------------
+# id               1-32 of a-z 0-9 _ -
+# min_players      players needed to start (1..max_players)
+# max_players      the player cap: how many players this mission can manage (1..max_players_cap)
+# max_runs         runs of this mission at once on the server
+# time_limit_s     the whole mission; the run fails when it runs out
+# min_time_s       a run passed faster than this pays nothing (and is logged)
+# cooldown_s       per account, after a paid run of this mission
+# daily_runs       paid runs of this mission per account per UTC day
+# start            {x, y, z, radius}: the start area (map blip, GPS while in the lobby)
+# reward           {cash, rp, full_team, min_team}: each player who took part gets cash and rp times
+#                  min(team, full_team) / full_team, where team is how many took part; below min_team nothing
+# stages           in order, each {kind, text, ...}:
+#   collect        points = [{x, y, z, radius}, ...] (1-16): anyone in the team passing a point collects it
+#   reach          point = {x, y, z, radius}, need = "all" | "any" | "half" | N: that many inside at once
+#   hold           point, need, hold_s: the team keeps `need` players inside for hold_s in total (pauses when fewer)
+#   custom         handler = "<resource>", optional point: another resource (stage_resources) finishes or fails it
+#
+# Coordinates are server metres. NEEDS AN IN-GAME CHECK: every point below is a position a player reached on the
+# road (the recorded drive online.races uses), not a surveyed mission location.
+
+[[missions]]
+id = "package-sweep"
+name = "Package Sweep"
+description = "Four packages are dropped along the marina road. Split up, collect them all and bring them back."
+min_players = 1
+max_players = 4
+max_runs = 2
+time_limit_s = 480
+min_time_s = 45
+cooldown_s = 600
+daily_runs = 5
+start = {x = -94.1, y = -124.8, z = 2.0, radius = 10.0}
+reward = {cash = 6000, rp = 800, full_team = 2, min_team = 1}
+route_source = "recorded drive (client observations)"
+
+[[missions.stages]]
+kind = "collect"
+text = "Collect the ~y~packages~s~"
+points = [
+  {x = -200.9, y = -125.6, z = 2.1, radius = 6.0},
+  {x = -293.4, y = -98.3, z = 2.2, radius = 6.0},
+  {x = -386.1, y = -192.9, z = 1.8, radius = 6.0},
+  {x = -400.8, y = -307.9, z = 2.3, radius = 6.0},
+]
+
+[[missions.stages]]
+kind = "reach"
+text = "Bring the packages to the ~y~drop-off~s~"
+point = {x = -94.1, y = -124.8, z = 2.0, radius = 10.0}
+need = "any"
+
+[[missions]]
+id = "hold-the-docks"
+name = "Hold the Docks"
+description = "A rival crew wants the dock road. Get there together and hold it for 90 seconds."
+min_players = 2
+max_players = 6
+max_runs = 2
+time_limit_s = 420
+min_time_s = 90
+cooldown_s = 900
+daily_runs = 5
+start = {x = -400.8, y = -307.9, z = 2.3, radius = 10.0}
+reward = {cash = 7500, rp = 1000, full_team = 2, min_team = 2}
+route_source = "recorded drive (client observations)"
+
+[[missions.stages]]
+kind = "reach"
+text = "Go to the ~y~docks~s~ together"
+point = {x = -425.1, y = -418.7, z = 1.8, radius = 20.0}
+need = "all"
+
+[[missions.stages]]
+kind = "hold"
+text = "Hold the ~y~docks~s~"
+point = {x = -425.1, y = -418.7, z = 1.8, radius = 20.0}
+need = "half"
+hold_s = 90

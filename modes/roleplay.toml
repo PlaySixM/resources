@@ -97,6 +97,42 @@ roles = true
 [client.menu]
 sections = ["players", "chat", "voice", "controls", "server_info"]
 
+# Wanted level and police on by default, as everywhere in SixM. A server whose players are the police
+# turns them off here in its own gameplay.toml.
 [client.world]
-wanted_level = false
-police_dispatch = false
+wanted_level = true
+police_dispatch = true
+
+# Crime and combat: damage between players on by
+# default, as in the freeroam and online modes. The server decides every hit; the game reports where its player's bullets
+# and swings landed and the wanted level it shows. pvp = false turns fights between players off.
+[combat]
+enabled = true
+pvp = true                  # damage between players
+firearm_damage = 20         # per hit, before armour (weapons not listed in [combat.weapons])
+melee_damage = 10
+firearm_range_m = 150
+melee_range_m = 2.5         # effective reach of a punch (plus at most 1 m for moving players)
+melee_cone_deg = 90         # a punch: the victim in the attacker's front half (closer than 1.5 m: any direction)
+firearm_cone_deg = 100      # on foot, a shot must be within this of the shooter's heading (180: no check)
+hits_per_second = 12        # hit budget per attacker
+victim_damage_per_second = 100  # player damage one victim takes a second, from everyone together (0: no cap)
+spawn_protection_s = 5      # after a respawn: no player damage either way (ends when the player attacks)
+teleport_protection_s = 15  # after any teleport (the join, a respawn, a home, a door, a menu teleport): full health
+                            # and no damage of any kind (ends when the player attacks); 0: off
+teleport_heal_lock_s = 30   # no heal to full within this long of another player's hit (the protection still applies)
+regen = true                # the server regenerates health (the game's own recharge is switched off)
+regen_delay_s = 8           # since the last damage
+regen_per_tick = 2          # health per second
+regen_cap_percent = 50      # of the maximum
+respawn_fallback_s = 30     # a dead character nobody respawned is respawned by the server
+respawn_at_home = true      # a character's home counts as a safe point
+wanted_clear_on_death = true
+
+[combat.wanted]
+share = true                # the occupants of a wanted player's vehicle become wanted too
+vehicle = true
+min_change_ms = 1000
+min_level = 1
+drop = 0
+max_level = 5

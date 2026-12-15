@@ -17,10 +17,21 @@
 "roleplay.chat" = ["sessions.read", "characters.read", "world.read", "sixm.ui.send", "sixm.players.status", "commands.register"]
 "roleplay.jobs" = ["sessions.read", "characters.data", "economy.admin", "sixm.players.status", "sixm.players.permissions",
                    "players.notify", "store", "commands.register"]
+# Co-op missions (SixM Online). Needs online.activities, which ships with the server package and pays the rewards;
+# list online.missions in online.activities' type_resources (the online mode does both).
+"online.missions" = ["instances.read", "vehicles.read", "world.read", "sessions.read", "store", "sixm.ui.send", "commands.register", "timers"]
+# http.request reaches only the URLs listed in [http] below.
+"example.backend" = ["http.request", "commands.register", "players.notify"]
 
 # The page folder (UI id) example.board may address with msix.ui.emit{ui = ...}.
 [resource_api.ui]
 "example.board" = ["board"]
+
+# Outbound HTTP (SixM 0.2.40): nothing is reachable until it is listed here. HTTPS only; the server adds
+# the headers, so the script never sees the token. Uncomment and use your backend's URL:
+# [http.resources."example.backend"]
+# allow = ["https://api.example.com/v1/"]
+# headers = { Authorization = { env = "EXAMPLE_BACKEND_TOKEN" } }
 
 # Merge into [player_commands] allowed: the commands players may type.
 # "location" is an operator console command and is not listed. example.shop and example.board are
@@ -32,6 +43,7 @@ allowed = ["chat", "players", "player-list", "voice-state",
            "spawncar", "dv", "getin", "getout", "vehicle",
            "job-start", "job-quit", "job-status",
            "race-start", "race-leave", "race-top",
+           "mission", "backend-link",
            "money", "pay", "deposit", "withdraw", "id", "use",
            "me", "do", "ooc", "looc", "whisper", "shout",
            "job", "jobs", "duty", "hire", "fire", "promote"]

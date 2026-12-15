@@ -54,15 +54,17 @@ if lobby_chat then msix.commands.register("chat", "chat <session> <text...>: say
   return "sent"
 end) end
 
--- The player list (Page Up). Each player's own client reports their voice chat state:
--- "voice-state <session> <off|on|talking>" from a player's own client (the server inserts the session,
--- so a player sets only their own). "talking" lapses to "on" after 3 s without a repeat; a player who
--- never reported has "unavailable" (no voice chat).
+-- The player list (Page Up). Voice state comes from SixM's proximity voice relay (players.status "voice": on,
+-- off or talking) for players whose voice chat is running. Otherwise from "voice-state <session>
+-- <off|on|talking>" sent by a player's own client (the server inserts the session, so a player sets only
+-- their own); "talking" lapses to "on" after 3 s without a repeat. A player with neither has
+-- "unavailable" (no voice chat).
 local voice = {}
 local VOICE_STATES = {off = true, on = true, talking = true}
 local TALKING_MS = 3000
 
-local function voice_of(session, now)
+local function voice_of(session, now, status)
+  if status and VOICE_STATES[status.voice or ""] then return status.voice end
   local v = voice[session]
   if not v then return "unavailable" end
   if v.state == "talking" and now - v.at > TALKING_MS then return "on" end
@@ -82,8 +84,8 @@ msix.commands.register("player-list", "player-list <session>: everyone on the se
   local rows, seen = {}, {}
   for _, s in ipairs(active()) do
     seen[s.session] = true
-    local row = {name = s.display_name or "A player", voice = voice_of(s.session, now), me = s.session == me}
     local status = status_of(s.session)
+    local row = {name = s.display_name or "A player", voice = voice_of(s.session, now, status), me = s.session == me}
     if type(status.ping_ms) == "number" then row.ping_ms = status.ping_ms end
     if ROLES[status.role] then row.role = status.role end
     rows[#rows + 1] = row

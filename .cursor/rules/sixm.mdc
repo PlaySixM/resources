@@ -12,5 +12,6 @@ Follow AGENTS.md in the project root. It is the full rule set for SixM resources
 - Request only the permissions the code calls, in `resource.toml`; the owner grants them in `gameplay.toml [grants]`.
 - Money: whole numbers in cents, only through `msix.economy.*` / `msix.shops.purchase`, with a unique `request_key` per operation. On SixM Online servers pay only through `online.activities` (its reward ledger).
 - Headings are degrees clockwise from +Y in Lua. The game's natives take radians; SixM converts. Do not convert in Lua.
+- A page (`[client] ui`) loads its code from a `.js` file (inline `<script>` and `on...=` attributes never run: `script-src 'self'`) and lists every method it calls in the page folder's `api.json` with the permission `app.call:<method>`.
 - Use `msix.timer.every`, never loops that wait. Raise errors as `error("code: message", 0)`.
 - Every change gets tests in `test.lua`; run `sixm-server --test-resource resources/<id>` (or `lua5.4 tools/sixm_test.lua resources/<id>`).

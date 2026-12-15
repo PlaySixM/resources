@@ -1,0 +1,3 @@
+# The backend's base URL. The operator must also list it in gameplay.toml [http] allow
+# (or [http.resources."example.backend"] allow); msix.http refuses every other URL.
+api_url = "https://api.example.com/v1"
