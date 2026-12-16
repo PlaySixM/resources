@@ -1,9 +1,10 @@
 -- Example resource: freeroam vehicles. Replace or extend it freely.
 --
---   spawncar <session> <model>   a temporary car in front of the player, who drives it. It is
---                                bound to the character: it goes away when the player leaves
---                                (after [vehicles] owner_grace_s), when it stands empty for
---                                idle_despawn_s, or when the player spawns another one
+--   spawncar <session> <model>   a temporary car in front of the player, who drives it. It goes
+--                                away when it stands empty for idle_despawn_s, or when the player
+--                                spawns another one while it is empty. It stays when the player
+--                                leaves the server (others may be driving it), until it stood
+--                                empty for idle_despawn_s.
 --   dv <session>                 deletes the player's spawned car
 --   getin <session> [seat]       gets into the nearest vehicle (default: the first free
 --                                passenger seat; seat 0 drives)
@@ -30,16 +31,31 @@ msix.timer.every(cooldown_ms, function()
   end
 end)
 
+-- A car another player drove off with (0.2.41.1, owner report: "I get into someone else's car, or an unlocked car on
+-- the street, and it instantly despawns"): it is no longer its spawner's car, so their next spawncar or dv does not
+-- take it away from the new driver. It stays until it stood empty for idle_despawn_s. The mark is kept in the car's
+-- metadata (taken_by = the driver's character), so a resource reload keeps it.
+local function taken(car)
+  return type(car.metadata) == "table" and car.metadata.taken_by ~= nil
+end
+
 -- Derive ownership and quota from the vehicle service so a resource reload cannot orphan a car.
 local function owned_car(fleet, id)
   local count, own = 0, nil
   for _, car in ipairs(fleet) do
     if car.temporary and car.metadata and car.metadata.resource == source then
       count = count + 1
-      if car.owner.kind == "character" and car.owner.id == id then own = car end
+      if car.owner.kind == "character" and car.owner.id == id and not taken(car) then own = car end
     end
   end
   return own, count
+end
+
+local function mark_taken(car, by)
+  local meta = {}
+  for k, v in pairs(type(car.metadata) == "table" and car.metadata or {}) do meta[k] = v end
+  meta.taken_by = by
+  msix.vehicles.set_metadata({vehicle_id = car.vehicle_id, metadata = meta})
 end
 
 local function occupied_by_other(car, except)
@@ -103,7 +119,10 @@ msix.commands.register("spawncar", "spawncar <session> <model>", function(args)
   end
   local id = character(session)
   local now = msix.time.now_ms()
-  if (cooldowns[id] or 0) > now then error("too-fast: wait before spawning another car", 0) end
+  if (cooldowns[id] or 0) > now then
+    -- The menu shows this text: say how long (0.2.41.6; a bare "wait" read as "spawning doesn't work").
+    error(string.format("too-fast: wait %d s before spawning another car", math.ceil((cooldowns[id] - now) / 1000)), 0)
+  end
   local fleet = msix.vehicles.spawned()
   local previous, count = owned_car(fleet, id)
   -- One vehicle each: sitting in your own spawned vehicle does not block a new spawn; you leave it and the
@@ -113,17 +132,44 @@ msix.commands.register("spawncar", "spawncar <session> <model>", function(args)
     if not (previous and seat.vehicle_id == previous.vehicle_id) then error("occupied: get out first", 0) end
     msix.vehicles.leave({character_id = id, reason = "exited"})
   end
-  if previous and occupied_by_other(previous, id) then error("occupied: your previous car still has occupants", 0) end
-  if not previous and count >= quota then error("capacity: freeroam spawn limit reached", 0) end
+  -- Someone else sits in your previous car: it becomes theirs (it stays) and you get a new one, while the server's
+  -- freeroam quota has room for both.
+  local handed
+  if previous and occupied_by_other(previous, id) then
+    if count >= quota then error("occupied: your previous car still has occupants", 0) end
+    for _, occupant in ipairs(previous.seats) do
+      if occupant and occupant ~= id then handed = {car = previous, to = occupant}; break end
+    end
+    previous = nil
+  end
+  if not previous and not handed and count >= quota then error("capacity: freeroam spawn limit reached", 0) end
   local instance = msix.instances.of({character_id = id}).instance
   local where = spawn_location(session, pose(session), instance, fleet)
   -- Consume the attempt before any persistence writes. A script budget interruption must
   -- not permit a repeat after the vehicle service has already accepted the operation.
   cooldowns[id] = now + cooldown_ms
-  local v = msix.vehicles.spawn_driven({character_id = id, model = model, location = where,
+  -- bound = false: the car is not despawned when you leave the server (a player may be driving it); an empty car still
+  -- goes after idle_despawn_s. Servers before 0.2.41.1 ignore it and bind the car to you.
+  local v = msix.vehicles.spawn_driven({character_id = id, model = model, location = where, bound = false,
     idle_despawn_s = cfg.idle_despawn_s, replace = previous and previous.vehicle_id,
     generation = previous and previous.generation})
+  if handed then pcall(mark_taken, handed.car, handed.to) end
   return string.format("spawned %s %s %s", model, v.vehicle_id, v.generation)
+end)
+
+-- Whoever drives a car becomes its keeper: a spawner's car someone else drives is marked taken; the spawner getting
+-- back behind the wheel makes it theirs again.
+msix.on("gameplay.vehicle.entered", function(e)
+  if tonumber(e.seat) ~= 0 or not e.vehicle_id or not e.character_id then return end
+  local ok, car = pcall(msix.vehicles.get, {vehicle_id = e.vehicle_id})
+  if not ok or not car or not car.temporary or type(car.metadata) ~= "table" or car.metadata.resource ~= source then return end
+  local mine = car.owner and car.owner.kind == "character" and car.owner.id == e.character_id
+  if mine and taken(car) then
+    -- Back in your own car: your one car again, unless you already spawned another one since.
+    if not owned_car(msix.vehicles.spawned(), e.character_id) then mark_taken(car, nil) end
+  elseif not mine and car.metadata.taken_by ~= e.character_id then
+    mark_taken(car, e.character_id)
+  end
 end)
 
 msix.commands.register("dv", "dv <session>", function(args)
@@ -143,19 +189,26 @@ msix.commands.register("getin", "getin <session> [seat]", function(args)
   local id = character(session)
   local p = pose(session)
   local instance = msix.instances.of({character_id = id}).instance
-  local best, best_d, best_seat
+  -- A named vehicle (the game module's claim for the car the player already sits in, 0.2.41.6): the server's position
+  -- of a player on foot trails a car that moves off by a few metres a tick, so it may be target_slack_m further away.
+  local reach = cfg.board_distance_m + (target and math.max(0, cfg.target_slack_m or 20) or 0)
+  local best, best_d, best_seat, named_d
   for _, v in ipairs(msix.vehicles.spawned()) do
     if v.location.world == instance and (not target or (v.vehicle_id == target and tostring(v.generation) == generation)) then
       local dx, dy, dz = v.location.x - p.x, v.location.y - p.y, v.location.z - p.z
       local d = math.sqrt(dx * dx + dy * dy + dz * dz)
+      if target then named_d = d end
       local seat
       if wanted then
         if v.seats[wanted + 1] == false then seat = wanted end
       else
         for i = 2, #v.seats do if v.seats[i] == false then seat = i - 1; break end end
       end
-      if seat and d <= cfg.board_distance_m and (not best or d < best_d) then best, best_d, best_seat = v, d, seat end
+      if seat and d <= reach and (not best or d < best_d) then best, best_d, best_seat = v, d, seat end
     end
+  end
+  if not best and named_d and named_d > reach then
+    error(string.format("not-found: that vehicle is %d m from you on the server", math.floor(named_d)), 0)
   end
   if not best then error("not-found: no vehicle with a free seat nearby", 0) end
   msix.vehicles.enter({vehicle_id = best.vehicle_id, generation = best.generation, character_id = id, seat = best_seat})

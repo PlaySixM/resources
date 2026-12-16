@@ -13,8 +13,9 @@ extends = "freeroam"
 "allowed+" = ["online-profile", "activities", "activity-join", "activity-leave", "activity-invite", "race", "mission",
               "online-session", "session-public", "session-solo", "session-invite-only", "session-invite", "session-accept",
               "home", "home-move", "home-spawn", "home-route",
-              # Apartments (online.homes): start inside, guests, doorbell, leaving; home-measure checks surveyors itself.
+              # Apartments (online.homes): start inside, guests, doorbell, leaving; surveyor commands check surveyors.
               "home-inside", "home-invite", "home-knock", "home-letin", "home-leave", "home-kick", "home-measure",
+              "home-try", "home-check",
               # The personal vehicle (online.garage): the caller's own only.
               "pv", "pv-register", "pv-request", "pv-release",
               # The character creator (online.creator): the caller's own look only.
@@ -35,7 +36,7 @@ extends = "freeroam"
 # Pool: store keeps found tables and the daily caps; online.activities pays the small reward.
 "online.pool" = ["sessions.read", "instances.read", "world.read", "store", "sixm.ui.send", "commands.register", "ui.methods", "timers"]
 "online.sessions" = ["sessions.read", "instances.read", "instances.manage", "sixm.ui.send", "commands.register", "timers"]
-"online.homes" = ["world.read", "timers", "sessions.read", "characters.data", "sixm.online.spawn", "sixm.ui.send", "commands.register", "ui.methods", "instances.read", "instances.manage"]
+"online.homes" = ["world.read", "timers", "sessions.read", "characters.data", "sixm.online.spawn", "sixm.ui.send", "commands.register", "ui.methods", "instances.read", "instances.manage", "store"]
 "online.garage" = ["vehicles.read", "vehicles.manage", "vehicles.admin", "world.read", "instances.read", "sessions.read", "sixm.ui.send", "commands.register", "ui.methods", "timers"]
 "online.creator" = ["sessions.read", "characters.data", "world.read", "sixm.ui.send", "sixm.looks", "commands.register", "ui.methods", "timers"]
 "online.social" = ["world.read", "sessions.read", "vehicles.read", "instances.read", "sixm.ui.send", "commands.register", "ui.methods", "timers"]
@@ -46,9 +47,9 @@ extends = "freeroam"
 [combat]
 respawn_home_first = true
 
-# Vehicle races wait for a native vehicle capability; on-foot trials are the live activity.
+# 0.2.42: vehicle races are offered too (measured from the racer's car); false leaves only the on-foot trials.
 [resource_config."online.races"]
-vehicles_enabled = false
+vehicles_enabled = true
 
 [listing]
 mode = "online"

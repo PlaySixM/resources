@@ -1,6 +1,7 @@
 -- SixM Online freeroam tools. Every command acts on the caller only: the server inserts the
 -- player's own session as the first argument, never one the client chose. A car counts as
--- yours only when the freeroam spawner made it for your character.
+-- yours only when the freeroam spawner made it for your character and nobody else drove off
+-- with it (metadata.taken_by, vehicles.freeroam).
 local cfg = msix.config or {}
 local heal_ms = math.max(1, math.min(600, cfg.heal_cooldown_s or 30)) * 1000
 local repair_ms = math.max(1, math.min(600, cfg.repair_cooldown_s or 15)) * 1000
@@ -19,7 +20,7 @@ end
 local function own_car(id)
   for _, car in ipairs(msix.vehicles.spawned()) do
     if car.temporary and car.metadata and car.metadata.resource == car_resource and
-       car.owner and car.owner.kind == "character" and car.owner.id == id then return car end
+       car.owner and car.owner.kind == "character" and car.owner.id == id and car.metadata.taken_by == nil then return car end
   end
   error("not-found: you have no spawned car (use spawncar first)", 0)
 end
