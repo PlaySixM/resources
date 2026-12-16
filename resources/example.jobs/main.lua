@@ -12,8 +12,9 @@ local cfg = msix.config
 local stops = cfg.stops or {}
 assert(#stops >= 2, "config.toml needs at least two [[stops]]")
 local radius = cfg.radius_m or 8.0
+local min_delivery_ms = math.max(0, math.floor((tonumber(cfg.min_delivery_s) or 0) * 1000))
 
-local shifts = {} -- session -> {character_id, stop, started, delivered}
+local shifts = {} -- session -> {character_id, stop, started, delivered, last_delivery}
 
 local function now() return msix.time.now_ms() end
 
@@ -40,6 +41,9 @@ local function end_shift(session, reason)
 end
 
 local function deliver(session, shift)
+  local t = now()
+  if min_delivery_ms > 0 and shift.last_delivery and t < shift.last_delivery + min_delivery_ms then return end
+  shift.last_delivery = t
   local stop = stops[shift.stop]
   shift.delivered = shift.delivered + 1
   -- request_key makes the payment idempotent: a retry never pays twice.

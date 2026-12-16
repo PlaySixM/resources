@@ -169,6 +169,7 @@ local SPECTATE_EVERY_MS = 500
 local array = msix.json and msix.json.array or function(t) return t or {} end
 
 local function fail(code, text) error(code .. ": " .. text, 0) end
+local function safe_name(name) return tostring(name or "A player"):gsub("[%c~]", "") end
 local function notify(session, text)
   pcall(msix.ui.send, {session = session, name = "online.notify", data = {text = text:sub(1, 120)}})
 end
@@ -251,12 +252,15 @@ local function blocks(owner, other)
 end
 
 local last_locate, last_teleport = {}, {}
-local function limit(map, me, every, text)
+local function check_limit(map, me, every, text)
   local t = msix.time.now_ms()
   if map[me] and t < map[me] + every then
     fail("too-fast", text .. " in " .. math.max(1, math.ceil((map[me] + every - t) / 1000)) .. " s")
   end
-  map[me] = t
+  return t
+end
+local function limit(map, me, every, text)
+  map[me] = check_limit(map, me, every, text)
 end
 
 -- The nearest other player in the caller's session (row, pose, metres), or nil.
@@ -285,6 +289,7 @@ msix.commands.register("player-waypoint", "player-waypoint <session> [player ses
   local me, target = args[1], args[2]
   local row, p = checked(me, target, "locate")
   if target and blocks(target, me) then fail("blocked", (row.display_name or "That player") .. " doesn't accept waypoints from you") end
+  check_limit(last_locate, me, locate_ms, "One waypoint a second: try again")
   local d
   if not target then
     row, p, d = nearest(me)
@@ -301,6 +306,7 @@ end)
 msix.commands.register("player-locate", "player-locate <session> [player session]: where players are (one, or everyone else in your session)", function(args)
   local me, target = args[1], args[2]
   checked(me, nil, "locate", true)
+  check_limit(last_locate, me, locate_ms, "One locate a second: try again")
   local rows = {}
   if target then
     local row, p = checked(me, target, "locate", true)
@@ -337,17 +343,20 @@ local function spectate_update(me, w)
   send(me, "online.player.spectate", {active = true, session = w.target, entity = w.entity, name = w.name, x = round(p.x),
                                       y = round(p.y), z = round(p.z), heading = round(p.heading or 0)})
 end
--- Spectating ends when the spectated player can no longer be followed: left, out of the world, another session.
+-- Spectating ends when the spectated player can no longer be followed: left, out of the world, another session, or in an activity.
 msix.timer.every(SPECTATE_EVERY_MS, function()
   for me, w in pairs(watching) do
     if not active_row(me) then
       watching[me] = nil
     elseif not active_row(w.target) or not pose_of(w.target) then
       stop_spectating(me, "left")
-      notify(me, "~b~" .. w.name .. "~s~ left: spectating ended")
+      notify(me, "~b~" .. safe_name(w.name) .. "~s~ left: spectating ended")
+    elseif busy[w.target] then
+      stop_spectating(me, "activity")
+      notify(me, "~b~" .. safe_name(w.name) .. "~s~ joined a " .. busy[w.target].kind .. ": spectating ended")
     elseif not same_session(me, w.target) then
       stop_spectating(me, "session")
-      notify(me, "~b~" .. w.name .. "~s~ went to another session: spectating ended")
+      notify(me, "~b~" .. safe_name(w.name) .. "~s~ went to another session: spectating ended")
     else
       spectate_update(me, w)
     end
@@ -359,6 +368,7 @@ msix.commands.register("player-spectate", "player-spectate <session> <player ses
   if not target then fail("invalid", "Name the player to spectate") end
   local row = checked(me, target, "spectate")
   if blocks(target, me) then fail("blocked", (row.display_name or "That player") .. " doesn't accept spectating from you") end
+  if busy[target] then fail("busy", (row.display_name or "That player") .. " is in a " .. busy[target].kind .. ": try again after it") end
   if seated(me) then fail("busy", "Get out of your vehicle to spectate") end
   local r = msix.players.spectate({session = me, target = target})
   if type(r) ~= "table" then fail("not-found", (row.display_name or "That player") .. " can't be spectated right now") end
@@ -423,6 +433,12 @@ msix.on("online.activity.joined", function(e, info)
   if not from_activities(e, info) or type(e.session) ~= "string" then return end
   busy[e.session] = {instance = e.instance_id, kind = kind_of(e.type)}
   if stop_spectating(e.session, "activity") then notify(e.session, "Spectating ended: you joined a " .. busy[e.session].kind) end
+  for me, w in pairs(watching) do
+    if w.target == e.session then
+      stop_spectating(me, "activity")
+      notify(me, "~b~" .. safe_name(w.name) .. "~s~ joined a " .. busy[e.session].kind .. ": spectating ended")
+    end
+  end
 end)
 msix.on("online.activity.left", function(e, info)
   if not from_activities(e, info) or type(e.session) ~= "string" then return end
@@ -446,13 +462,16 @@ local function gone(e)
   for me, w in pairs(watching) do
     if w.target == e.session then
       stop_spectating(me, "left")
-      notify(me, "~b~" .. w.name .. "~s~ left: spectating ended")
+      notify(me, "~b~" .. safe_name(w.name) .. "~s~ left: spectating ended")
     end
   end
-  last_locate[e.session], last_teleport[e.session] = nil, nil
+  last[e.session], last_locate[e.session], last_teleport[e.session] = nil, nil, nil
 end
 msix.on("session.closed", function(e)
   gone(e)
-  if type(e) == "table" and type(e.session) == "string" then busy[e.session] = nil end
+  if type(e) == "table" and type(e.session) == "string" then
+    busy[e.session] = nil
+    greeted[e.session] = nil
+  end
 end)
 msix.on("session.character_deactivated", gone)

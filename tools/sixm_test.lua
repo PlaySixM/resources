@@ -916,8 +916,12 @@ end
 if arg and arg[1] then
   local dir = arg[1]:gsub("[/\\]$", "")
   read_file = function(path)
-    if path:find("%.%.") or path:sub(1, 1) == "/" then return nil, "path outside the resource: " .. path end
-    local f, err = io.open(dir .. "/" .. path, "rb")
+    if type(path) ~= "string" or path == "" or path:find("%z") then return nil, "path outside the resource: " .. tostring(path) end
+    local norm = path:gsub("\\", "/")
+    if norm:find("%.%.") or norm:sub(1, 1) == "/" or norm:match("^[A-Za-z]:") then
+      return nil, "path outside the resource: " .. path
+    end
+    local f, err = io.open(dir .. "/" .. norm, "rb")
     if not f then return nil, err end
     local text = f:read("a")
     f:close()

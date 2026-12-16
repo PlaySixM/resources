@@ -356,3 +356,11 @@ test("blocking someone who is spectating you ends it; at most 200 blocked player
   test.eq(s:command("player-block", {"s1", "s3", "on"}).blocked, true, "room again after an unblock")
   test.ok(w.data.cs1.blocked_players.cs3)
 end)
+
+test("spectating ends when the target joins an activity and refuses busy targets", function(s)
+  server(s)
+  s:command("player-spectate", {"s1", "s2"})
+  activity(s, "online.activity.joined", {instance_id = "race-9", type = "race.vehicle", session = "s2", character_id = "cs2"})
+  test.eq(last(s, "online.player.spectate", "s1").data, {active = false, reason = "activity"}, "spectating ended when target joined a race")
+  refused(s, "player-spectate", {"s1", "s2"}, "is in a race")
+end)

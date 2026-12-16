@@ -7,7 +7,7 @@ authors = ["SixM"]
 scripts = ["main.lua"]
 config = "config.toml"
 permissions = ["sessions.read", "characters.data", "economy.admin", "sixm.players.status", "sixm.players.permissions",
-               "players.notify", "store", "commands.register"]
+               "players.notify", "store", "commands.register", "timers"]
 
 [dependencies]
 "roleplay.core" = "^1.0"
