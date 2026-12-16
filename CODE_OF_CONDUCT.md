@@ -13,7 +13,7 @@ reviews about the work.
 
 Maintainers may edit or remove content, lock threads and block accounts that break these rules.
 To report a problem with someone's behaviour, use GitHub's "Report content" menu, or contact a
-maintainer privately on the [SixM Discord](https://discord.gg/SJ6qagzNJ2). Reports are shared only
+maintainer privately on the [SixM Discord](https://discord.gg/playsixm). Reports are shared only
 with the people who handle them.
 
 The [SixM community guidelines](https://sixm.win/legal/guidelines/) apply too.
