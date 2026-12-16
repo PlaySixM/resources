@@ -25,8 +25,12 @@ end
 local function cents(text)
   if type(text) ~= "string" then return nil end
   local whole, frac = text:gsub("^%$", ""):match("^(%d+)%.?(%d?%d?)$")
-  if not whole then return nil end
-  local value = math.tointeger(tonumber(whole)) * 100 + (frac ~= "" and math.tointeger(tonumber((frac .. "0"):sub(1, 2))) or 0)
+  if not whole or #whole > 15 then return nil end
+  local w_int = math.tointeger(tonumber(whole))
+  if not w_int or w_int < 0 or w_int > (math.maxinteger // 100) - 1 then return nil end
+  local f_int = frac ~= "" and math.tointeger(tonumber((frac .. "0"):sub(1, 2))) or 0
+  if not f_int then return nil end
+  local value = w_int * 100 + f_int
   return value > 0 and value or nil
 end
 
@@ -70,6 +74,13 @@ local function money(character_id)
 end
 
 local function notify(session, text) pcall(msix.players.notify, {session = session, text = text}) end
+local function clean_name(name) return tostring(name or "Someone"):gsub("[%c~]", "") end
+local tx_seq = 0
+local function next_key(prefix, character_id)
+  tx_seq = tx_seq + 1
+  local now_ms = msix.time and msix.time.now_ms and msix.time.now_ms() or 0
+  return string.format("%s:%s:%d:%d", prefix, tostring(character_id), now_ms, tx_seq)
+end
 
 -- Starting money, once per character (the flag lives in this resource's character data).
 msix.on("session.character_activated", function(e)
@@ -99,15 +110,17 @@ msix.commands.register("pay", "pay <player> <amount>: a bank transfer", function
   if to.character_id == from then return "You cannot pay yourself" end
   local amount = cents(args[#args])
   if not amount then return "Usage: /pay <player name or id> <amount>" end
-  if amount > (cfg.max_payment or 10000000) then return "The most you can send is " .. dollars(cfg.max_payment) end
+  local max_payment = cfg.max_payment or 10000000
+  if amount > max_payment then return "The most you can send is " .. dollars(max_payment) end
   local ok, err = pcall(msix.economy.transfer, {from_character = from, from_kind = "bank", to_character = to.character_id, to_kind = "bank",
-                                                currency = currency, amount = amount, reason = "payment"})
+                                                currency = currency, amount = amount, reason = "payment",
+                                                request_key = next_key("pay", from)})
   if not ok then
     if tostring(err):find("insufficient-funds", 1, true) then return "Not enough money in the bank" end
     error(err, 0)
   end
-  notify(to.session, name_of(from) .. " sent you " .. dollars(amount))
-  return "You sent " .. dollars(amount) .. " to " .. to.name
+  notify(to.session, clean_name(name_of(from)) .. " sent you " .. dollars(amount))
+  return "You sent " .. dollars(amount) .. " to " .. clean_name(to.name)
 end)
 
 for _, spec in ipairs({{"deposit", "deposit", "Deposited"}, {"withdraw", "withdraw", "Withdrew"}}) do
@@ -115,7 +128,8 @@ for _, spec in ipairs({{"deposit", "deposit", "Deposited"}, {"withdraw", "withdr
   msix.commands.register(command, command .. " <amount>: between your cash and your bank", function(args)
     local id, amount = character(args[1]), cents(args[2])
     if not amount then return "Usage: /" .. command .. " <amount>" end
-    local ok, err = pcall(msix.economy[fn], {character_id = id, currency = currency, amount = amount})
+    local ok, err = pcall(msix.economy[fn], {character_id = id, currency = currency, amount = amount,
+                                             request_key = next_key(command, id)})
     if not ok then
       if tostring(err):find("insufficient-funds", 1, true) then return "Not enough money" end
       error(err, 0)
@@ -148,7 +162,17 @@ msix.exports.define("character_of", character_of)
 msix.exports.define("find_player", function(query) return (find_player(query)) end)
 msix.exports.define("money", money)
 msix.exports.define("consume", function(character_id, item_id, quantity)
-  -- The item must belong to that character: inventory.remove acts as the character.
-  return msix.inventory.remove({item_id = item_id, quantity = quantity or 1})
+  if type(character_id) ~= "string" or character_id == "" then error("invalid: character_id is required", 0) end
+  if type(item_id) ~= "string" or item_id == "" then error("invalid: item_id is required", 0) end
+  local qty = math.tointeger(quantity == nil and 1 or quantity)
+  if not qty or qty < 1 then error("invalid: quantity must be a positive integer", 0) end
+  local container = msix.inventory.container({character_id = character_id})
+  if type(container) ~= "table" or not container.container_id then error("not-found: character has no inventory", 0) end
+  local owned = false
+  for _, item in ipairs(msix.inventory.items({container_id = container.container_id}) or {}) do
+    if item.item_id == item_id then owned = true; break end
+  end
+  if not owned then error("forbidden: item does not belong to character", 0) end
+  return msix.inventory.remove({item_id = item_id, quantity = qty})
 end)
 msix.exports.define("format_money", dollars)

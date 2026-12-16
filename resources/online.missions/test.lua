@@ -758,3 +758,13 @@ test("[abandon] enabled = false: never", function(s)
   test.eq(#warnings(s, "s1"), 0)
   test.ok(not abandoned(A, "s1"))
 end)
+
+test("repeated off-route teleports cannot indefinitely evade abandonment", function(s)
+  local A = setup(s)
+  running(s, A, {"s1"})
+  for i = 1, 10 do
+    A.poses.s1 = {x = 1030.0 + (i % 2) * 400.0, y = 1500.0, z = 0}
+    s:advance(9000)
+  end
+  test.ok(abandoned(A, "s1"), "repeated off-route jumps still result in abandonment")
+end)

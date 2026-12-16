@@ -41,15 +41,20 @@ local function job_of(character_id)
           on_duty = duty[character_id] ~= nil}
 end
 
--- Whether the player of `session` may manage `job`: its boss, an operator in staff_roles, or a
--- holder of manage_permission.
-local function may_manage(session, character_id, job)
-  local mine = job_of(character_id)
-  if mine and mine.job == job and mine.boss then return true end
+-- Whether the player of `session` is server staff or holds manage_permission.
+local function is_staff(session)
   local ok, status = pcall(msix.players.status, {session = session})
   if ok and type(status) == "table" and staff[status.role or ""] then return true end
   local allowed, yes = pcall(msix.players.allowed, {session = session, permission = cfg.manage_permission or "roleplay.jobs.manage"})
   return allowed and yes == true
+end
+
+-- Whether the player of `session` may manage `job`: its boss, an operator in staff_roles, or a
+-- holder of manage_permission.
+local function may_manage(session, character_id, job)
+  if is_staff(session) then return true end
+  local mine = job_of(character_id)
+  return mine ~= nil and mine.job == job and mine.boss
 end
 
 local function set_job(target, job, grade)
@@ -108,7 +113,16 @@ msix.commands.register("hire", "hire <player> <job> [grade]", function(args)
   else return "Usage: /hire <player> <job> [grade]  (/jobs lists them)" end
   if not may_manage(args[1], me, job) then return "Only a boss of " .. (jobs[job].label or job) .. " or staff can hire" end
   if grade < 1 or grade > #jobs[job].grades then return "Grades of " .. job .. " are 1-" .. #jobs[job].grades end
+  local staff_caller = is_staff(args[1])
+  if not staff_caller and jobs[job].grades[grade].boss then return "Only staff can assign a boss grade" end
   local target = find(table.concat(args, " ", 2, n))
+  local current = job_of(target.character_id)
+  if not staff_caller and current and current.job ~= job then
+    return target.name .. " already works for " .. current.label
+  end
+  if not staff_caller and current and current.boss and target.character_id ~= me then
+    return "Only staff can reassign a boss"
+  end
   set_job(target, job, grade)
   notify(target.session, "You were hired: " .. (jobs[job].label or job) .. ", " .. jobs[job].grades[grade].name)
   return target.name .. " is now " .. (jobs[job].label or job) .. ", " .. jobs[job].grades[grade].name
@@ -123,6 +137,9 @@ msix.commands.register("promote", "promote <player> <grade>", function(args)
   if not j then return target.name .. " has no job" end
   if not may_manage(args[1], me, j.job) then return "Only a boss of " .. j.label .. " or staff can change grades" end
   if grade < 1 or grade > #jobs[j.job].grades then return "Grades of " .. j.job .. " are 1-" .. #jobs[j.job].grades end
+  local staff_caller = is_staff(args[1])
+  if not staff_caller and jobs[j.job].grades[grade].boss then return "Only staff can assign a boss grade" end
+  if not staff_caller and j.boss and target.character_id ~= me then return "Only staff can change a boss's grade" end
   set_job(target, j.job, grade)
   notify(target.session, "Your grade is now " .. jobs[j.job].grades[grade].name)
   return target.name .. " is now " .. j.label .. ", " .. jobs[j.job].grades[grade].name
@@ -135,6 +152,7 @@ msix.commands.register("fire", "fire <player>", function(args)
   local j = job_of(target.character_id)
   if not j then return target.name .. " has no job" end
   if not may_manage(args[1], me, j.job) then return "Only a boss of " .. j.label .. " or staff can fire" end
+  if not is_staff(args[1]) and j.boss and target.character_id ~= me then return "Only staff can fire a boss" end
   set_job(target, nil)
   notify(target.session, "You no longer work for " .. j.label)
   return target.name .. " no longer works for " .. j.label
@@ -156,13 +174,25 @@ end)
 
 -- Leaving (switch, disconnect, kick) ends the duty.
 local function leave(e)
+  if type(e) ~= "table" then return end
   if e.character_id and duty[e.character_id] then
+    local session = e.session or duty[e.character_id]
     duty[e.character_id] = nil
-    msix.emit("roleplay.jobs.duty", {character_id = e.character_id, session = e.session, on_duty = false})
+    msix.emit("roleplay.jobs.duty", {character_id = e.character_id, session = session, on_duty = false})
+    return
+  end
+  if e.session then
+    for id, session in pairs(duty) do
+      if session == e.session then
+        duty[id] = nil
+        msix.emit("roleplay.jobs.duty", {character_id = id, session = e.session, on_duty = false})
+      end
+    end
   end
 end
 msix.on("session.character_deactivated", leave)
 msix.on("session.suspended", leave)
+msix.on("session.closed", leave)
 
 msix.exports.define("job_of", job_of)
 msix.exports.define("on_duty", function(job)

@@ -346,7 +346,7 @@ local function watch(w, p, t, route, base)
   local excess, near, at = off_route(p, route, base)
   if excess <= 0 then  -- on the route: a warning goes at once (a respawn at a checkpoint included)
     local was = w.warned
-    w.off_ms, w.warned, w.left_ms, w.ref_d, w.returning = 0, nil, nil, nil, nil
+    w.off_ms, w.warned, w.left_ms, w.ref_d, w.returning, w.off_jumps = 0, nil, nil, nil, nil, 0
     return was and "back" or nil
   end
   if w.dead and t - w.dead < abandon.dead_ms then return nil end
@@ -370,16 +370,25 @@ local function watch(w, p, t, route, base)
 end
 -- A new watch state. jumped(t) (a jump no vehicle makes) and respawned(t) (the server's respawn after a death): nothing
 -- counts for respawn_ignore_s, and a warning already shown starts its countdown again.
+-- Unprompted jumps while off-route are capped (max 2 before returning to the route) so repeated teleports cannot
+-- indefinitely postpone abandonment; server-driven respawns always reset cleanly.
+local MAX_OFF_ROUTE_JUMPS = 2
 local function new_watch()
-  local w = {}
-  w.jumped = function(t)
+  local w = {off_jumps = 0}
+  local function apply_jump(t)
     w.off_ms, w.ref_d, w.returning = 0, nil, nil
     w.ignore_until = math.max(w.ignore_until or 0, t + abandon.ignore_ms)
     if w.warned then w.left_ms = abandon.grace_ms end
   end
+  w.jumped = function(t)
+    if (w.off_jumps or 0) >= MAX_OFF_ROUTE_JUMPS then return end
+    w.off_jumps = (w.off_jumps or 0) + 1
+    apply_jump(t)
+  end
   w.respawned = function(t)
     w.dead = nil
-    w.jumped(t)
+    w.off_jumps = 0
+    apply_jump(t)
   end
   return w
 end
@@ -967,14 +976,17 @@ local function start_now(iid, run)
   return ok
 end
 
+local function safe_label(s) return tostring(s or ""):gsub("[%c~]", "") end
+
 local function toggle_ready(session)
   local iid, run = run_of(session)
   if not run then error("not-found: you are not in a mission lobby (/mission start <id>)", 0) end
   if run.state ~= "lobby" then error("invalid: the mission has started", 0) end
   local m = run.members[session]
   m.ready = not m.ready
+  local display = safe_label(m.name)
   for _, other in ipairs(members(run)) do
-    if other.session ~= session then notify(other.session, "~y~" .. m.name .. "~s~ " .. (m.ready and "is ready" or "is not ready")) end
+    if other.session ~= session then notify(other.session, "~y~" .. display .. "~s~ " .. (m.ready and "is ready" or "is not ready")) end
   end
   lobby_ui(run, true)
   if ready_count(run) == present(run) and present(run) >= run.mission.min_players then start_now(iid, run) end
@@ -1030,6 +1042,7 @@ local function vote_kick(session, name)
   local host = host_of(run)
   local votes = run.votes[target.session] or {}
   run.votes[target.session] = votes
+  local already = votes[session] == true
   votes[session] = true
   local n, others = 0, 0
   for s in pairs(votes) do if run.members[s] and not run.members[s].kicked then n = n + 1 end end
@@ -1040,8 +1053,11 @@ local function vote_kick(session, name)
     kick(iid, run, target, "kicked")
     return "kicked " .. target.name
   end
-  for _, m in ipairs(members(run)) do
-    if m ~= target then notify(m.session, string.format("~y~%s~s~ votes to kick ~y~%s~s~ (%d/%d): /mission kick %s", me.name, target.name, n, need, target.name)) end
+  if not already then
+    local voter_name, target_name = safe_label(me.name), safe_label(target.name)
+    for _, m in ipairs(members(run)) do
+      if m ~= target then notify(m.session, string.format("~y~%s~s~ votes to kick ~y~%s~s~ (%d/%d): /mission kick %s", voter_name, target_name, n, need, target_name)) end
+    end
   end
   return string.format("vote to kick %s: %d/%d", target.name, n, need)
 end
@@ -1202,7 +1218,7 @@ msix.on("session.character_activated", function(e)
 end)
 local function gone(e)
   if not e.session then return end
-  chars[e.session], inside_start[e.session], poses[e.session], in_car[e.session] = nil, nil, nil, nil
+  chars[e.session], accounts[e.session], names[e.session], inside_start[e.session], poses[e.session], in_car[e.session] = nil, nil, nil, nil, nil, nil
 end
 msix.on("session.character_deactivated", gone)
 msix.on("session.suspended", gone)
