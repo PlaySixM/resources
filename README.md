@@ -1,11 +1,11 @@
 # SixM starter resources
 
-Example Lua resources for a SixM server. They match SixM 0.2.40. Each folder under `resources/` has a `resource.toml` that lists the permissions it needs and the resources it depends on. The server grants each resource only the permissions requested in its manifest **and** granted in `gameplay.toml`. The [developer guides](https://github.com/PlaySixM/docs/blob/main/developers/README.md) walk through them.
+Example Lua resources for a SixM server. They match SixM 0.2.41. Each folder under `resources/` has a `resource.toml` that lists the permissions it needs and the resources it depends on. The server grants each resource only the permissions requested in its manifest **and** granted in `gameplay.toml`. The [developer guides](https://github.com/PlaySixM/docs/blob/main/developers/README.md) walk through them.
 
 | Resource | What it does | Needs |
 |---|---|---|
 | `location` | Read-only operator console command: `location <session>` prints the active player's position | nothing else |
-| `online.chat` | Lobby chat for everyone on the server, and the player list (name, ping, voice state and operator role). `lobby_chat = false` in its `[resource_config]` keeps only the player list | nothing else |
+| `online.chat` | Lobby chat for everyone on the server (a joining player gets the last 20 lines), the player list (name, ping, voice state and operator role) and the player actions of F8 > Online > Players (0.2.41): waypoint to a player or the nearest one, teleport to a player, spectate, Block Teleports. `lobby_chat = false` in its `[resource_config]` keeps only the player list; `locate_players`, `teleport_to_players` and `spectate_players = false` turn the actions off | nothing else |
 | `online.freeroam` | Personal actions: `heal-self` (not within `combat_lock_s` of taking damage), `repair-car`, `lock-car`, `unlock-car`. Each acts on the caller only | `gameplay.characters`, `vehicles.freeroam` |
 | `vehicles.freeroam` | One spawned car each: `spawncar <model>`, `dv`, `getin [seat]`, `getout`, `vehicle` | `gameplay.characters` |
 | `gameplay.lifecycle` | Respawns dead characters at a spawn point after a delay, including players who return while dead | nothing else |
@@ -14,7 +14,7 @@ Example Lua resources for a SixM server. They match SixM 0.2.40. Each folder und
 | `example.race` | A checkpoint time trial: `race-start`, `race-leave`, `race-top`, split times, personal bests and a leaderboard in the store | nothing else |
 | `example.board` | A message board for a page: methods, events to everyone, paging through the store | nothing else |
 | `example.backend` | Calls your own backend with `msix.http` (0.2.40): an operator health check (`backend-ping`) and a player command that links the caller's account (`backend-link <code>`), one callback per request. The server owner lists the backend's URL in `gameplay.toml [http]` | nothing else |
-| `online.missions` | SixM Online co-op missions: data-driven stages (`collect`, `reach`, `hold`, `custom`), a lobby with a ready step, per-mission player caps, idle members dropped, and rewards paid by `online.activities` with per-account cooldowns and daily caps in the store. `mission list`, `start <id>`, `ready`, `leave`, `kick <name>`. Its two missions' points are positions recorded on the road and still need an in-game check | `gameplay.characters`, `online.activities` |
+| `online.missions` | SixM Online co-op missions: data-driven stages (`collect`, `reach`, `hold`, `custom`), a lobby with a ready step, per-mission player caps, idle members dropped, and rewards paid by `online.activities` with per-account cooldowns and daily caps in the store. `mission list`, `start <id>`, `ready`, `leave`, `kick <name>`. A member who stays far from the mission's route is warned and then leaves it (`[abandon]`, 0.2.41). Its two missions' points are positions recorded on the road and still need an in-game check | `gameplay.characters`, `online.activities` |
 | `roleplay.core` | The roleplay base: starting money, `/money`, `/pay`, `/deposit`, `/withdraw`, `/id`, `/use` | `gameplay.characters` |
 | `roleplay.chat` | In-character chat within range, `/me`, `/do`, `/ooc`, `/looc`, `/whisper`, `/shout`; channels and ranges are configuration | nothing else |
 | `roleplay.jobs` | Jobs with grades and duty, salaries on duty, `/hire`, `/promote`, `/fire` | `roleplay.core` |
@@ -64,7 +64,7 @@ Coding agents: [AGENTS.md](AGENTS.md) has the rules (Claude Code reads it throug
 
 For a player command the server inserts the caller's own session as the first argument. A player cannot act for another session. The resources derive the character from that session and check that a car belongs to that character before they change it. A page method reads its caller from `msix.ui.call()`, never from the page's params. Lines that start with `/` are commands: the server runs an operator command or an allowed player command itself and never passes the line to `online.chat` as a message.
 
-`online.chat` sends two UI events with `msix.ui.send`: `online.chat` (`from`, `text`, and `role` for an operator) and `online.notify`. Its `player-list` command returns `{players = [{name, ping_ms?, voice, me, role?}], count}`. With proximity voice on the server, each player's voice state (`on`, `off`, `talking`) comes from the server's voice relay (`msix.players.status`). Otherwise a client reports its own with `voice-state <off|on|talking>`; `talking` lapses to `on` after 3 seconds without a repeat. A player with neither shows `unavailable`.
+`online.chat` sends two UI events with `msix.ui.send`: `online.chat` (`from`, `text`, `role` for an operator, and `earlier` for the recent lines a joining player gets) and `online.notify`. Its `player-list` command returns `{players = [{name, ping_ms?, voice, me, role?, session, blocked?}], count}`. The player actions name another player by the `session` from that list, never by a typed name, and act only within the caller's own session (same instance) with the server's own positions. With proximity voice on the server, each player's voice state (`on`, `off`, `talking`) comes from the server's voice relay (`msix.players.status`). Otherwise a client reports its own with `voice-state <off|on|talking>`; `talking` lapses to `on` after 3 seconds without a repeat. A player with neither shows `unavailable`.
 
 ## Test
 

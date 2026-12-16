@@ -41,6 +41,26 @@ test_pose_resource = ""
 # Resources allowed to finish or fail a "custom" stage (minigames and community stages): exports stage_done and fail.
 stage_resources = []
 
+# Leaving the mission area (0.2.41). Only while a mission runs (never in the lobby or its countdown): a member who
+# stays far from the mission's route (from where the stage began, the start or the last objective reached or package
+# collected, through the targets still ahead) gets a warning with a countdown on the objective line (GPS back to the
+# route), and then leaves the mission as with Leave Mission (no reward). The others carry on, even below min_players.
+# Coming back cancels it at once, and the countdown pauses while the member heads back.
+[abandon]
+enabled = true
+foot_off_route_m = 250     # farther than this from the route is off it, on foot
+vehicle_off_route_m = 500  # ... while riding a vehicle
+leg_factor = 0.5           # a long leg allows more room: a leg of L metres allows max(the above, L * leg_factor)
+confirm_s = 5              # off the route this long before the warning (a short detour, a car thrown by a crash)
+grace_s = 30               # the warning's countdown
+returning_m = 15           # the countdown pauses while the member gets this much closer every returning_s
+returning_s = 5
+max_off_route_s = 180      # off the route this long in all leaves the mission even while heading back
+respawn_ignore_s = 10      # after a death's respawn or any jump no vehicle makes, nothing counts this long
+teleport_m = 100           # a jump this far beyond what a vehicle covers between two checks is a respawn or a teleport
+dead_max_s = 120           # a death with no respawn event pauses the check at most this long
+check_ms = 500
+
 # ---- missions ---------------------------------------------------------------------------------------------------
 # id               1-32 of a-z 0-9 _ -
 # min_players      players needed to start (1..max_players)

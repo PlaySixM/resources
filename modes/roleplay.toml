@@ -35,7 +35,9 @@ no_session = ["apartments"]
 "gameplay.lifecycle" = ["vitals.read", "vitals.manage", "timers"]
 "gameplay.shops" = ["gameplay.define", "shops.buy", "inventory.read", "inventory.manage", "commands.register"]
 "gameplay.apartments" = ["gameplay.define", "property.read", "property.manage", "commands.register"]
-"online.chat" = ["sessions.read", "sixm.ui.send", "sixm.players.status", "commands.register"]
+# The player actions (waypoint, teleport, spectate) are off in this mode ([resource_config."online.chat"] below).
+"online.chat" = ["sessions.read", "sixm.ui.send", "sixm.players.status", "commands.register", "world.read", "instances.read",
+                 "vehicles.read", "sixm.players.spectate", "timers", "characters.data"]
 "roleplay.core" = ["sessions.read", "characters.read", "characters.data", "economy.read", "economy.transfer", "economy.admin", "inventory.read", "inventory.manage", "players.notify", "commands.register"]
 "roleplay.chat" = ["sessions.read", "characters.read", "world.read", "sixm.ui.send", "sixm.players.status", "commands.register"]
 "roleplay.jobs" = ["sessions.read", "characters.data", "economy.admin", "sixm.players.status", "sixm.players.permissions", "players.notify", "store", "commands.register"]
@@ -48,6 +50,10 @@ auto_select = false
 # roleplay.chat owns the chat line; online.chat keeps the player list.
 [resource_config."online.chat"]
 lobby_chat = false
+# No waypoints to, teleports to or spectating of other players: players find each other in character.
+locate_players = false
+teleport_to_players = false
+spectate_players = false
 
 [listing]
 mode = "roleplay"

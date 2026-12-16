@@ -37,6 +37,13 @@
 -- (on foot or in a vehicle) is refused; nothing counts on the path into the next accepted pose; observations missing
 -- for longer than max_gap_ms break the path the same way.
 --
+-- Leaving the mission area (0.2.41, [abandon] in config.toml): a member who stays far from the mission while it runs
+-- is warned with a countdown and then leaves it, as with Leave Mission (no reward); the others carry on (it never fails
+-- the run for them). "Far" is measured to the nearest point of the mission's route: the line from where the stage
+-- began (the start, the last objective reached or package collected) through the targets still ahead; a long leg
+-- allows more room. Never in the lobby or countdown, during a death or its respawn, after any other jump no vehicle
+-- makes (respawn_ignore_s), for a short detour (confirm_s), and the countdown pauses while the member heads back.
+--
 -- UI (existing HUD paths, no new client drawing): online.objective (the objective line and the GPS), online.blips
 -- layer "mission" (objectives, the game's objective style) and layer "missions" (start areas), online.notify.
 -- Structured events for a later HUD: online.mission.lobby, online.mission.state, online.mission.ended.
@@ -74,6 +81,29 @@ local limits = {
   vehicle = (speed.vehicle_max_mps or 90.0) * (speed.vehicle_tolerance or 1.2),
 }
 local DAY_TTL = 3 * 86400
+
+-- Leaving the mission area ([abandon] in config.toml; see the header).
+local ab = type(cfg.abandon) == "table" and cfg.abandon or {}
+local function setting(v, default, lo)
+  v = tonumber(v)
+  if v == nil or v ~= v then return default end
+  return math.max(lo, v)
+end
+local abandon = {
+  enabled = ab.enabled ~= false,
+  foot_m = setting(ab.foot_off_route_m, 250, 50),         -- off the route: farther than this from it, on foot
+  vehicle_m = setting(ab.vehicle_off_route_m, 500, 50),   -- ... while riding a vehicle
+  leg_factor = setting(ab.leg_factor, 0.5, 0),            -- a leg of L metres allows max(the above, L * leg_factor)
+  confirm_ms = setting(ab.confirm_s, 5, 0) * 1000,        -- off the route this long before the warning
+  grace_ms = setting(ab.grace_s, 30, 5) * 1000,           -- the warning's countdown
+  returning_m = setting(ab.returning_m, 15, 1),           -- the countdown pauses while the member gets this much
+  returning_ms = setting(ab.returning_s, 5, 1) * 1000,    --   closer every returning_s
+  max_ms = setting(ab.max_off_route_s, 180, 30) * 1000,   -- off the route this long in all leaves even while heading back
+  ignore_ms = setting(ab.respawn_ignore_s, 10, 0) * 1000, -- after a death, a respawn or a jump nothing counts this long
+  teleport_m = setting(ab.teleport_m, 100, 20),           -- a jump this far beyond what a vehicle covers is a teleport
+  dead_ms = setting(ab.dead_max_s, 120, 10) * 1000,       -- a death without a respawn event stops pausing after this
+  check_ms = math.max(100, math.tointeger(ab.check_ms) or 500),
+}
 
 local missions, order = {}, {}  -- mission id -> definition; ids in config order
 local runs = {}                 -- activity instance id -> run
@@ -256,6 +286,7 @@ end
 -- One member, one tick: accept or refuse the new pose. Returns the path segment (from, to) when it is continuous.
 local function observe(member, t)
   local p = pose(member.session)
+  member.seen = p and {x = p.x, y = p.y, z = p.z} or nil  -- where the member really is (refused or not): the route check
   if not p then return nil end
   local a = member.anchor
   if not a then
@@ -278,6 +309,79 @@ local function observe(member, t)
   member.anchor = here
   if not continuous then return nil end
   return a, here
+end
+
+-- ---- leaving the mission area -------------------------------------------------------------------------------------
+-- The same rule as online.races. Horizontal distance from p to the leg a-b, the leg's length and its point nearest p.
+local function to_leg(p, a, b)
+  local abx, aby = b.x - a.x, b.y - a.y
+  local len2 = abx * abx + aby * aby
+  local k = 0
+  if len2 > 0 then k = math.max(0, math.min(1, ((p.x - a.x) * abx + (p.y - a.y) * aby) / len2)) end
+  local q = {x = a.x + abx * k, y = a.y + aby * k, z = a.z + (b.z - a.z) * k}
+  return flat(p, q), math.sqrt(len2), q
+end
+-- How far beyond its room p is from a route (points in order; one point is an area): the smallest excess over the
+-- legs (each leg's room is max(base, its length * leg_factor)), the distance to the route and its nearest point.
+local function off_route(p, route, base)
+  local excess, near, at = math.huge, math.huge, nil
+  for i = 1, math.max(1, #route - 1) do
+    local a = route[i]
+    local d, len, q = to_leg(p, a, route[i + 1] or a)
+    excess = math.min(excess, d - math.max(base, len * abandon.leg_factor))
+    if d < near then near, at = d, q end
+  end
+  return excess, near, at
+end
+-- One member, one check. w: their state (new_watch); p: the latest pose or nil; base: the room.
+-- Returns "warn", "count" (with the seconds left and the route's nearest point), "back", "abandon" or nil.
+local function watch(w, p, t, route, base)
+  if not p or #route == 0 then w.last_t = nil; return nil end  -- no observation: nothing counts
+  local dt = w.last_t and math.max(0, math.min(t - w.last_t, 1000)) or 0
+  w.last_t = t
+  local prev = w.prev
+  w.prev = {x = p.x, y = p.y, z = p.z}
+  -- A jump no vehicle makes (the game's respawn after a death, a placement, a teleport): a fresh start, after a while.
+  if prev and flat(prev, p) > abandon.teleport_m + limits.vehicle * dt / 1000 then w.jumped(t) end
+  local excess, near, at = off_route(p, route, base)
+  if excess <= 0 then  -- on the route: a warning goes at once (a respawn at a checkpoint included)
+    local was = w.warned
+    w.off_ms, w.warned, w.left_ms, w.ref_d, w.returning = 0, nil, nil, nil, nil
+    return was and "back" or nil
+  end
+  if w.dead and t - w.dead < abandon.dead_ms then return nil end
+  if w.ignore_until and t < w.ignore_until then return nil end
+  w.off_ms = (w.off_ms or 0) + dt
+  if w.off_ms < abandon.confirm_ms then return nil end
+  if w.off_ms >= abandon.max_ms then return "abandon" end
+  -- Heading back: closer by returning_m over the last returning_s.
+  if not w.ref_d then w.ref_d, w.ref_t = near, t
+  elseif t - w.ref_t >= abandon.returning_ms then
+    w.returning = w.ref_d - near >= abandon.returning_m
+    w.ref_d, w.ref_t = near, t
+  end
+  if not w.warned then
+    w.warned, w.left_ms = true, abandon.grace_ms
+    return "warn", math.ceil(w.left_ms / 1000), at
+  end
+  if not w.returning then w.left_ms = w.left_ms - dt end
+  if w.left_ms <= 0 then return "abandon" end
+  return "count", math.ceil(w.left_ms / 1000), at
+end
+-- A new watch state. jumped(t) (a jump no vehicle makes) and respawned(t) (the server's respawn after a death): nothing
+-- counts for respawn_ignore_s, and a warning already shown starts its countdown again.
+local function new_watch()
+  local w = {}
+  w.jumped = function(t)
+    w.off_ms, w.ref_d, w.returning = 0, nil, nil
+    w.ignore_until = math.max(w.ignore_until or 0, t + abandon.ignore_ms)
+    if w.warned then w.left_ms = abandon.grace_ms end
+  end
+  w.respawned = function(t)
+    w.dead = nil
+    w.jumped(t)
+  end
+  return w
 end
 
 -- ---- runs ----------------------------------------------------------------------------------------------------------
@@ -350,6 +454,15 @@ local function targets(run)
     return list
   end
   return st.point and {st.point} or {}
+end
+-- The mission's route now: from where the stage began (the start, the last objective reached or package collected)
+-- through the targets still ahead. Empty for a custom stage without a point (its handler decides where it is played).
+local function route_of(run)
+  local st = stage_of(run)
+  if not st or (st.kind == "custom" and not st.point) then return {} end
+  local list = {run.route_ref or run.mission.start}
+  for _, p in ipairs(targets(run)) do list[#list + 1] = p end
+  return list
 end
 
 local function add_member(run, session, character_id)
@@ -498,6 +611,10 @@ local function stage_state(run)
 end
 
 local function begin_stage(run, index)
+  -- The route starts where the last stage ended: its area (reach, hold, a custom stage's point), else as it was.
+  local before = stage_of(run)
+  if index == 1 then run.route_ref = run.mission.start
+  elseif before and before.point then run.route_ref = before.point end
   run.stage, run.stage_started = index, now()
   run.collected, run.collected_n, run.held_ms, run.inside_n, run.hold_notice = {}, 0, 0, 0, nil
   local st = stage_of(run)
@@ -583,6 +700,52 @@ local function member_ui(run, m, t)
   objective(m, st.text .. progress .. "  " .. left, at)
 end
 
+-- Leaving the mission area: the warning and its countdown on the objective line (GPS to the nearest point of the
+-- route), then the same as Leave Mission for this member only.
+local function watch_member(iid, run, m, t)
+  local w = m.away
+  if not abandon.enabled or not w or m.abandoned or m.kicked or t < (w.next or 0) then return end
+  w.next = t + abandon.check_ms
+  local base = in_car[m.session] and abandon.vehicle_m or abandon.foot_m
+  local what, secs, at = watch(w, m.seen, t, route_of(run), base)
+  if what == "warn" then
+    notify(m.session, "~r~You're far from the mission.~s~ Go back or you'll leave it.")
+  end
+  if what == "warn" or what == "count" then
+    if m.away_shown ~= secs then  -- once a second at most (the GPS point moves with it)
+      m.away_shown = secs
+      objective(m, string.format("~r~Return to the mission~s~ or you'll leave it  %d", secs), at)
+    end
+  elseif what == "back" then
+    notify(m.session, "~g~Back in the mission area~s~")
+    m.shown, m.away_shown = nil, nil  -- the stage's objective line again (member_ui)
+  elseif what == "abandon" then
+    m.abandoned = true
+    msix.log.info("mission", run.mission.id, iid, m.character_id, "left the mission area: abandoned after",
+                  math.floor((w.off_ms or 0) / 1000), "s")
+    notify(m.session, "~r~You left " .. run.mission.name .. ":~s~ you were too far away for too long.")
+    local ok, left = pcall(call, "leave", m.session, "abandoned")
+    if not ok or left == false then
+      -- online.activities no longer has them: drop them here (no online.activity.left will come).
+      run.members[m.session] = nil
+      cleanup_member(run, m, {run_id = iid, mission_id = run.mission.id, result = "left", reason = "abandoned", cash = 0, rp = 0})
+    end
+  end
+end
+
+-- A death or a respawn reported by the server's vitals: nothing counts until the member is back and placed.
+local function lifecycle(character_id, dead)
+  for _, run in pairs(runs) do
+    for _, m in pairs(run.members) do
+      if m.character_id == character_id and m.away then
+        if dead then m.away.dead = now() else m.away.respawned(now()) end
+      end
+    end
+  end
+end
+msix.on("gameplay.player.died", function(e) if type(e) == "table" and e.character_id then lifecycle(e.character_id, true) end end)
+msix.on("gameplay.player.respawned", function(e) if type(e) == "table" and e.character_id then lifecycle(e.character_id, false) end end)
+
 local kick
 local function step_run(iid, run, t)
   if t >= run.deadline then return fail(iid, run, "out of time") end
@@ -608,6 +771,7 @@ local function step_run(iid, run, t)
       for i, p in ipairs(st.points) do
         if not run.collected[i] and crossing(a, b, p) then
           run.collected[i], run.collected_n = m.session, run.collected_n + 1
+          run.route_ref = p
           m.near, m.active_at, m.engaged_at = true, t, t
           for _, other in ipairs(members(run)) do
             notify(other.session, string.format("~y~%s~s~ collected a package (%d/%d)", m.name, run.collected_n, #st.points))
@@ -652,7 +816,12 @@ local function step_run(iid, run, t)
     end
   end
   run.last_tick = t
-  for _, m in ipairs(members(run)) do member_ui(run, m, t) end
+  for _, m in ipairs(members(run)) do
+    watch_member(iid, run, m, t)
+    if not runs[iid] or run.state ~= "active" then return end
+    -- The warning's countdown replaces the objective line while it shows.
+    if run.members[m.session] and not m.abandoned and not (m.away and m.away.warned) then member_ui(run, m, t) end
+  end
 end
 
 -- ---- activity events -----------------------------------------------------------------------------------------------
@@ -693,10 +862,12 @@ msix.on("online.activity.left", function(e, info)
   if e.reason ~= "disconnected" then
     cleanup_member(run, m, {run_id = run.iid, mission_id = run.mission.id, result = "left", reason = e.reason, cash = 0, rp = 0})
   end
-  local dropped = e.reason == "idle" or e.reason == "kicked"
-  local why = e.reason == "idle" and " was dropped (idle)" or e.reason == "kicked" and " was kicked" or " left the mission"
+  -- Idle, kicked or gone too far (abandoned): the others carry on, even below min_players.
+  local dropped = e.reason == "idle" or e.reason == "kicked" or e.reason == "abandoned"
+  local why = e.reason == "idle" and " was dropped (idle)" or e.reason == "kicked" and " was kicked"
+              or e.reason == "abandoned" and " left the mission (too far away)" or " left the mission"
   for _, other in ipairs(members(run)) do notify(other.session, "~y~" .. m.name .. "~s~" .. why) end
-  -- An idle or kicked member leaving does not fail the run: blocking it is what the drop is for.
+  -- An idle, kicked or abandoned member leaving does not fail the run: blocking it is what the drop is for.
   if run.state == "active" and not dropped and present(run) > 0 and present(run) < run.mission.min_players then
     fail(e.instance_id, run, "not enough players")
   elseif run.state == "lobby" then
@@ -723,6 +894,7 @@ msix.on("online.activity.started", function(e, info)
   run.state, run.started_at, run.deadline, run.last_tick = "active", t, t + run.mission.time_limit_ms, t
   for _, m in ipairs(members(run)) do
     m.anchor, m.broken, m.shown, m.idle_anchor, m.active_at, m.engaged_at = nil, false, nil, nil, t, t
+    m.away, m.abandoned = new_watch(), nil
     notify(m.session, "~y~" .. run.mission.name .. "~s~  " .. clock(run.mission.time_limit_ms) .. " to finish")
   end
   begin_stage(run, 1)
