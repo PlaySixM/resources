@@ -13,8 +13,9 @@ extends = "freeroam"
 "allowed+" = ["online-profile", "activities", "activity-join", "activity-leave", "activity-invite", "race", "mission",
               "online-session", "session-public", "session-solo", "session-invite-only", "session-invite", "session-accept",
               "home", "home-move", "home-spawn", "home-route",
-              # Apartments (online.homes): start inside, guests, doorbell, leaving; home-measure checks surveyors itself.
+              # Apartments (online.homes): start inside, guests, doorbell, leaving; surveyor commands check surveyors.
               "home-inside", "home-invite", "home-knock", "home-letin", "home-leave", "home-kick", "home-measure",
+              "home-try", "home-check",
               # The personal vehicle (online.garage): the caller's own only.
               "pv", "pv-register", "pv-request", "pv-release",
               # The character creator (online.creator): the caller's own look only.

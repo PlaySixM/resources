@@ -31,4 +31,7 @@ assert(select(2, run("repair-car", "s2")) == "repaired" and repaired[1] == "v2")
 assert(select(2, run("lock-car", "s2")) == "locked" and locks.v2 == true)
 assert(select(2, run("unlock-car", "s2")) == "unlocked" and locks.v2 == false)
 ok, r = run("heal-self", "nobody"); assert(not ok and r:find("no%-character"))
-print("online.freeroam: 13 checks passed")
+-- A car another player drove off with is no longer the spawner's to lock or repair.
+cars[1].metadata.taken_by = "c1"
+ok, r = run("lock-car", "s2"); assert(not ok and r:find("not%-found") and locks.v2 == false, "a taken car is not yours")
+print("online.freeroam: 14 checks passed")

@@ -1,13 +1,13 @@
 # SixM starter resources
 
-Example Lua resources for a SixM server. They match SixM 0.2.41. Each folder under `resources/` has a `resource.toml` that lists the permissions it needs and the resources it depends on. The server grants each resource only the permissions requested in its manifest **and** granted in `gameplay.toml`. The [developer guides](https://github.com/PlaySixM/docs/blob/main/developers/README.md) walk through them.
+Example Lua resources for a SixM server. They match SixM 0.2.41.7 (the 0.2.41 server's hotfix release). Each folder under `resources/` has a `resource.toml` that lists the permissions it needs and the resources it depends on. The server grants each resource only the permissions requested in its manifest **and** granted in `gameplay.toml`. The [developer guides](https://github.com/PlaySixM/docs/blob/main/developers/README.md) walk through them.
 
 | Resource | What it does | Needs |
 |---|---|---|
 | `location` | Read-only operator console command: `location <session>` prints the active player's position | nothing else |
 | `online.chat` | Lobby chat for everyone on the server (a joining player gets the last 20 lines), the player list (name, ping, voice state and operator role) and the player actions of F8 > Online > Players (0.2.41): waypoint to a player or the nearest one, teleport to a player, spectate, Block Teleports. `lobby_chat = false` in its `[resource_config]` keeps only the player list; `locate_players`, `teleport_to_players` and `spectate_players = false` turn the actions off | nothing else |
-| `online.freeroam` | Personal actions: `heal-self` (not within `combat_lock_s` of taking damage), `repair-car`, `lock-car`, `unlock-car`. Each acts on the caller only | `gameplay.characters`, `vehicles.freeroam` |
-| `vehicles.freeroam` | One spawned car each: `spawncar <model>`, `dv`, `getin [seat]`, `getout`, `vehicle` | `gameplay.characters` |
+| `online.freeroam` | Personal actions: `heal-self` (not within `combat_lock_s` of taking damage), `repair-car`, `lock-car`, `unlock-car`. Each acts on the caller's own car only, not one another player drove off with (0.2.41.7) | `gameplay.characters`, `vehicles.freeroam` |
+| `vehicles.freeroam` | One spawned car each: `spawncar <model>`, `dv`, `getin [seat]`, `getout`, `vehicle`. From 0.2.41.7 a spawned car stays when its spawner leaves (until it stood empty for `idle_despawn_s`), a car another player drives off with becomes theirs (`metadata.taken_by`), the cooldown refusal says how many seconds are left, and `getin` naming the car the player sits in reaches `target_slack_m` further | `gameplay.characters` |
 | `gameplay.lifecycle` | Respawns dead characters at a spawn point after a delay, including players who return while dead | nothing else |
 | `example.jobs` | A courier job: `job-start`, `job-status`, `job-quit`, a timer that checks positions, a salary per delivery with a request key, the store, UI events, an export | nothing else |
 | `example.shop` | A shop with an in-game page (`ui/shop`, F7): page methods, refusals as codes, the gameplay shop service, a daily limit in the store. Its page is listed under `[client] ui` and declares its methods in `api.json` | `gameplay.shops` |
@@ -77,4 +77,4 @@ for r in resources/*/; do [ -f "$r/test.lua" ] && lua5.4 tools/sixm_test.lua "${
 
 `tools/sixm_test.lua` is a copy of the [SDK](https://github.com/PlaySixM/sdk)'s `lua/sixm_test.lua`. A server runs the same tests with `sixm-server --test-resource resources/<id>`.
 
-`vehicles.freeroam` and `example.board` have no offline test yet. The vehicle spawn placement checks only the cars and players the server knows about, not terrain or traffic.
+`example.board` has no offline test yet. The vehicle spawn placement checks only the cars and players the server knows about, not terrain or traffic.
