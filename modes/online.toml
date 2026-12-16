@@ -13,6 +13,8 @@ extends = "freeroam"
 "allowed+" = ["online-profile", "activities", "activity-join", "activity-leave", "activity-invite", "race", "mission",
               "online-session", "session-public", "session-solo", "session-invite-only", "session-invite", "session-accept",
               "home", "home-move", "home-spawn", "home-route",
+              # Apartments (online.homes): start inside, guests, doorbell, leaving; home-measure checks surveyors itself.
+              "home-inside", "home-invite", "home-knock", "home-letin", "home-leave", "home-kick", "home-measure",
               # The personal vehicle (online.garage): the caller's own only.
               "pv", "pv-register", "pv-request", "pv-release",
               # The character creator (online.creator): the caller's own look only.
@@ -33,11 +35,16 @@ extends = "freeroam"
 # Pool: store keeps found tables and the daily caps; online.activities pays the small reward.
 "online.pool" = ["sessions.read", "instances.read", "world.read", "store", "sixm.ui.send", "commands.register", "ui.methods", "timers"]
 "online.sessions" = ["sessions.read", "instances.read", "instances.manage", "sixm.ui.send", "commands.register", "timers"]
-"online.homes" = ["world.read", "timers", "sessions.read", "characters.data", "sixm.online.spawn", "sixm.ui.send", "commands.register"]
+"online.homes" = ["world.read", "timers", "sessions.read", "characters.data", "sixm.online.spawn", "sixm.ui.send", "commands.register", "ui.methods", "instances.read", "instances.manage"]
 "online.garage" = ["vehicles.read", "vehicles.manage", "vehicles.admin", "world.read", "instances.read", "sessions.read", "sixm.ui.send", "commands.register", "ui.methods", "timers"]
 "online.creator" = ["sessions.read", "characters.data", "world.read", "sixm.ui.send", "sixm.looks", "commands.register", "ui.methods", "timers"]
-"online.social" = ["world.read", "sessions.read", "vehicles.read", "sixm.ui.send", "commands.register", "ui.methods", "timers"]
+"online.social" = ["world.read", "sessions.read", "vehicles.read", "instances.read", "sixm.ui.send", "commands.register", "ui.methods", "timers"]
 "online.minigolf" = ["instances.read", "world.read", "sessions.read", "characters.data", "store", "sixm.ui.send", "commands.register", "ui.methods", "timers"]
+
+# SixM Online: a death brings the player back at their home's door (not in a race or mission: online.homes takes the home
+# away while the character is in an activity). The rest of [combat] comes from freeroam.
+[combat]
+respawn_home_first = true
 
 # Vehicle races wait for a native vehicle capability; on-foot trials are the live activity.
 [resource_config."online.races"]

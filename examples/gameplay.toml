@@ -3,7 +3,11 @@
 # Grants are read at start: restart the server after changing them.
 [grants]
 "location" = ["commands.register", "world.read"]
-"online.chat" = ["sessions.read", "sixm.ui.send", "sixm.players.status", "commands.register"]
+# online.chat's player actions (F8 > Online > Players > a player, 0.2.41) need world.read, instances.read,
+# vehicles.read, sixm.players.spectate, timers and characters.data. Turn them off in [resource_config."online.chat"]
+# (locate_players, teleport_to_players, spectate_players = false), as the roleplay mode does.
+"online.chat" = ["sessions.read", "sixm.ui.send", "sixm.players.status", "commands.register", "world.read", "instances.read",
+                 "vehicles.read", "sixm.players.spectate", "timers", "characters.data"]
 "online.freeroam" = ["vitals.manage", "vehicles.read", "vehicles.manage", "commands.register"]
 "vehicles.freeroam" = ["vehicles.read", "vehicles.manage", "world.read", "instances.read", "commands.register"]
 "gameplay.lifecycle" = ["vitals.read", "vitals.manage", "timers"]

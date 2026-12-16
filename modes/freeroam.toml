@@ -25,7 +25,9 @@ no_session = []
 "gameplay.lifecycle" = ["vitals.read", "vitals.manage", "timers"]
 "vehicles.freeroam" = ["vehicles.read", "vehicles.manage", "world.read", "instances.read", "commands.register"]
 "online.freeroam" = ["vitals.manage", "vehicles.read", "vehicles.manage", "commands.register"]
-"online.chat" = ["sessions.read", "sixm.ui.send", "sixm.players.status", "commands.register"]
+# Player actions (online.chat, F8 > Online > Players > a player): positions, sessions, seats and the spectate focus.
+"online.chat" = ["sessions.read", "sixm.ui.send", "sixm.players.status", "commands.register", "world.read", "instances.read",
+                 "vehicles.read", "sixm.players.spectate", "timers", "characters.data"]
 
 [listing]
 mode = "freeroam"

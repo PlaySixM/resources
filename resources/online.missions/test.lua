@@ -1,5 +1,5 @@
--- Tests of online.missions: sixm-server --test-resource server/examples/online.missions
--- (or lua5.4 sdk/lua/sixm_test.lua server/examples/online.missions).
+-- Tests of online.missions: sixm-server --test-resource resources/online.missions
+-- (or lua5.4 tools/sixm_test.lua resources/online.missions).
 --
 -- online.activities is replaced by a small fake with the same exports and events (source "online.activities"): a
 -- start() goes through the countdown at once. Player poses come from a table the test moves.
@@ -29,7 +29,7 @@ local function holdout(extra)
 end
 
 local function setup(s, list, config)
-  local A = {n = 0, inst = {}, finished = {}, completed = {}, started = {}}
+  local A = {n = 0, inst = {}, finished = {}, completed = {}, started = {}, leaves = {}}
   local poses = {}
   A.poses = poses
   local function fire(name, payload)
@@ -88,6 +88,7 @@ local function setup(s, list, config)
       return {instance_id = iid}
     end,
     leave = function(session, reason)
+      A.leaves[#A.leaves + 1] = {session = session, reason = reason}
       for iid, inst in pairs(A.inst) do
         local p = inst.members[session]
         if p and p.status == "joined" and inst.state ~= "completed" and inst.state ~= "cancelled" then
@@ -651,4 +652,109 @@ end)
 test("mission lobbies are joined only through this resource", function(s)
   local A = setup(s)
   test.eq(A.type.direct_join, false)
+end)
+
+-- ---- leaving the mission area (0.2.41) ----------------------------------------------------------------------------
+local function warnings(s, session)
+  local out = {}
+  for _, d in ipairs(sent(s, session, "online.objective")) do
+    local n = d.text and d.text:match("Return to the mission.- (%d+)$")
+    if n then out[#out + 1] = tonumber(n) end
+  end
+  return out
+end
+local function abandoned(A, session)
+  for _, l in ipairs(A.leaves) do if l.session == session and l.reason == "abandoned" then return true end end
+  return false
+end
+
+test("far from the mission: a countdown, then the member leaves it; the others carry on even below min_players", function(s)
+  local A = setup(s)
+  login(s, A, "s1", 2000, 0, 0)
+  login(s, A, "s2", 2000, 0, 0)
+  s:command("mission", {"s1", "start", "hold"})
+  s:command("mission", {"s2", "start", "hold"})
+  s:command("mission", {"s1", "ready"})
+  s:command("mission", {"s2", "ready"})
+  s:advance(250)
+  test.eq(#A.started, 1, "running (min_players 2)")
+  walk(s, A, "s1", 2050, 0, 8)  -- s1 holds the yard
+  walk(s, A, "s2", 2050, 400, 30)  -- s2 goes 400 m away (room: 250 m)
+  s:advance(8000)
+  local w = warnings(s, "s2")
+  test.ok(#w > 0 and w[1] == 30, "warned with a 30 s countdown")
+  test.ok(notes(s, "s2"):find("far from the mission"), "a notice says why")
+  local obj = last(sent(s, "s2", "online.objective"))
+  test.ok(obj.x and math.abs(obj.x - 2050) < 1 and math.abs(obj.y) < 1, "the GPS leads back to the route")
+  test.ok(#warnings(s, "s1") == 0, "the member in the area is not warned")
+  s:advance(30000)
+  test.ok(abandoned(A, "s2"), "s2 left the mission (reason abandoned)")
+  local ended = last(sent(s, "s2", "online.mission.ended"))
+  test.eq({ended.result, ended.reason, ended.cash}, {"left", "abandoned", 0}, "the same outcome as Leave Mission: no reward")
+  test.ok(notes(s, "s1"):find("left the mission %(too far away%)"), "the team is told")
+  test.ok(not notes(s, "s1"):find("MISSION FAILED"), "the mission goes on for s1, below min_players")
+  test.eq(#A.completed, 0, "the run is not ended")
+end)
+
+test("the route reaches the next objective: on the way to a far objective is never off it", function(s)
+  local far = sweep({id = "far", stages = {{kind = "reach", text = "Go to the ~y~farm~s~", point = {x = 4000.0, y = 0.0, z = 0.0, radius = 10.0}, need = "any"}}})
+  local A = setup(s, {far})
+  running(s, A, {"s1"}, "far")
+  test.eq(#A.started, 1)
+  walk(s, A, "s1", 2500, 900, 60)  -- 900 m off the 3 km leg from the start (room: 1500 m)
+  s:advance(45000)
+  test.eq(#warnings(s, "s1"), 0, "no warning on a wide way to a far objective")
+  test.ok(not abandoned(A, "s1"))
+end)
+
+test("coming back cancels the warning and the stage's line returns; the lobby is never checked", function(s)
+  local A = setup(s)
+  login(s, A, "s1", 1000, 0, 0)
+  s:command("mission", {"s1", "start", "sweep"})
+  walk(s, A, "s1", 1000, 1000, 100)
+  s:advance(5000)  -- 15 s 1 km away (the lobby waits 30 s)
+  test.eq(#warnings(s, "s1"), 0, "no check in the lobby")
+  walk(s, A, "s1", 1000, 0, 100)
+  s:command("mission", {"s1", "ready"})
+  s:advance(250)
+  test.eq(#A.started, 1)
+  walk(s, A, "s1", 1030, 500, 40)
+  s:advance(10000)
+  test.ok(#warnings(s, "s1") > 0, "warned")
+  walk(s, A, "s1", 1030, 100, 40)
+  s:advance(500)
+  test.ok(notes(s, "s1"):find("Back in the mission area"), "back")
+  test.ok(last(sent(s, "s1", "online.objective")).text:find("Collect the"), "the stage's objective line again")
+  s:advance(60000)
+  test.ok(not abandoned(A, "s1"))
+end)
+
+test("a death pauses it; nothing counts for respawn_ignore_s after the respawn", function(s)
+  local A = setup(s)
+  running(s, A, {"s1"})
+  walk(s, A, "s1", 1030, 0, 8)
+  s:emit("gameplay.player.died", {character_id = "c-s1", session = "s1", cause = "vehicle"})
+  A.poses.s1 = {x = 1030.0, y = 1800.0, z = 0}  -- respawned at a hospital far away
+  s:advance(30000)
+  test.eq(#warnings(s, "s1"), 0, "never while dead")
+  s:emit("gameplay.player.respawned", {character_id = "c-s1", session = "s1", forced = false})
+  s:advance(14000)
+  test.eq(#warnings(s, "s1"), 0, "nothing in the first seconds after the respawn (10 s + confirm_s)")
+  s:advance(2000)
+  test.ok(#warnings(s, "s1") > 0, "then the warning: time to drive back")
+  for _ = 1, 30 do  -- driving back at 15 m/s: the countdown pauses
+    local p = A.poses.s1
+    A.poses.s1 = {x = p.x, y = math.max(0, p.y - 15.0), z = 0}
+    s:advance(1000)
+  end
+  test.ok(not abandoned(A, "s1"), "not left while heading back")
+end)
+
+test("[abandon] enabled = false: never", function(s)
+  local A = setup(s, nil, {abandon = {enabled = false}})
+  running(s, A, {"s1"})
+  walk(s, A, "s1", 1000, 1500, 60)
+  s:advance(100000)
+  test.eq(#warnings(s, "s1"), 0)
+  test.ok(not abandoned(A, "s1"))
 end)
