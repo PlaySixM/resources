@@ -135,6 +135,21 @@ respawn_fallback_s = 30     # a dead character nobody respawned is respawned by 
 respawn_at_home = true      # a character's home counts as a safe point
 wanted_clear_on_death = true
 
+# NPC loot (0.2.42): cash a player picks up from a dead NPC rises in the game's own wallet; the server credits that
+# rise to the character's SixM cash, but only within kill_window_s of an NPC kill of the player's (its game counts
+# them) and pickups_per_kill rises per kill: an ATM, a saved game, a story character switch or one's own dropped
+# cash is not loot. A new body, death, respawn or reconnect starts a new wallet baseline. A rise above
+# max_per_pickup is not loot (trainer money). The hour and day limits count the ledger's npc-loot grants, so a
+# restart does not reset them. require_kill = false: any rise counts (only if the game's kill reading fails).
+[combat.loot]
+enabled = true
+require_kill = true
+kill_window_s = 60
+pickups_per_kill = 1
+max_per_pickup = 2000
+max_per_hour = 10000
+max_per_day = 50000
+
 [combat.wanted]
 share = true                # the occupants of a wanted player's vehicle become wanted too
 vehicle = true

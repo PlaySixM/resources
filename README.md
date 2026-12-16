@@ -1,6 +1,6 @@
 # SixM starter resources
 
-Example Lua resources for a SixM server. They match SixM 0.2.41.7 (the 0.2.41 server's hotfix release). Each folder under `resources/` has a `resource.toml` that lists the permissions it needs and the resources it depends on. The server grants each resource only the permissions requested in its manifest **and** granted in `gameplay.toml`. The [developer guides](https://github.com/PlaySixM/docs/blob/main/developers/README.md) walk through them.
+Example Lua resources for a SixM server. They match SixM 0.2.42. Each folder under `resources/` has a `resource.toml` that lists the permissions it needs and the resources it depends on. The server grants each resource only the permissions requested in its manifest **and** granted in `gameplay.toml`. The [developer guides](https://github.com/PlaySixM/docs/blob/main/developers/README.md) walk through them.
 
 | Resource | What it does | Needs |
 |---|---|---|
@@ -22,6 +22,8 @@ Example Lua resources for a SixM server. They match SixM 0.2.41.7 (the 0.2.41 se
 `gameplay.characters` is the server package's character resource. It is not in this repository. `gameplay.shops` (needed by `example.shop`, and started by the roleplay mode with `gameplay.apartments`) is not in a server package or this repository yet.
 
 The other SixM Online resources (`online.progression`, `online.activities`, `online.races`, `online.sessions`, `online.homes`, `online.garage`, `online.creator`, `online.social`, `online.minigolf`, `online.pool`) ship with the server, not in this repository: under `presets/freeroam/resources/` in a server package and in `examples/` of the launcher's install folder. `online.missions` needs `online.activities` from there. [SixM Online for resource developers](https://github.com/PlaySixM/docs/blob/main/developers/sixm-online.md) describes their exports, events and rules.
+
+**New in 0.2.42 (modes):** `freeroam` and `roleplay` have a `[combat.loot]` table (cash a player picks up from an NPC they killed counts as SixM cash, within per-pickup, hourly and daily limits; `enabled = false` turns it off), the `online` mode offers vehicle races (`[resource_config."online.races"] vehicles_enabled = true`) and grants `online.homes` the `store` permission, which keeps the apartment points a surveyor records with `/home survey` across restarts. The online resources themselves (pool prompt and auto-start, race start grid, the apartments' interiors) ship with the server: see [Upgrading to 0.2.42](https://github.com/PlaySixM/docs/blob/main/developers/upgrading.md).
 
 `modes/` holds the built-in [server modes](https://github.com/PlaySixM/docs/blob/main/developers/server-modes.md) as files (`freeroam`, `online`, `roleplay`) to read or copy into a data folder's `modes/` folder, and `modes/gameplay.toml`, a complete `gameplay.toml` for a server set up by mode. The roleplay resources are meant for `mode = "roleplay"`, which turns off `online.chat`'s lobby chat so that `roleplay.chat` owns the `chat` command.
 
