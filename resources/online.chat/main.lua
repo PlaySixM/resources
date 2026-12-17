@@ -31,10 +31,26 @@ local function active()
   return out
 end
 
+-- Cuts text to at most max_chars characters and max_bytes bytes, never inside a UTF-8 character (0.2.43: cutting by
+-- bytes left a broken character at the end of Japanese, Russian or Arabic messages). Invalid UTF-8 is dropped.
+local function utf8_cut(s, max_chars, max_bytes)
+  if not utf8.len(s) then s = s:gsub("[\128-\255]", "") end
+  if utf8.len(s) > max_chars then s = s:sub(1, utf8.offset(s, max_chars + 1) - 1) end
+  if #s > max_bytes then
+    local cut = max_bytes
+    while cut > 0 do
+      local b = s:byte(cut + 1)
+      if not b or b < 0x80 or b >= 0xC0 then break end  -- byte cut+1 starts a character: cut there
+      cut = cut - 1
+    end
+    s = s:sub(1, cut)
+  end
+  return s
+end
 local function clean(words)
   local text = table.concat(words, " ", 2)
   text = text:gsub("[%c]", " "):gsub("~", ""):gsub("%s+", " "):gsub("^%s+", ""):gsub("%s+$", "")
-  return text:sub(1, 120)
+  return utf8_cut(text, 120, 480)
 end
 
 -- lobby_chat = false (gameplay.toml [resource_config."online.chat"], as the roleplay mode sets it): another
@@ -75,7 +91,7 @@ if lobby_chat then msix.commands.register("chat", "chat <session> <text...>: say
   remember({from = from, text = text, role = role})
   for _, s in ipairs(active()) do
     pcall(msix.ui.send, {session = s.session, name = "online.chat", data = {from = from, text = text, role = role}})
-    pcall(msix.ui.send, {session = s.session, name = "online.notify", data = {text = (from .. ": " .. text):sub(1, 120)}})
+    pcall(msix.ui.send, {session = s.session, name = "online.notify", data = {text = utf8_cut(from .. ": " .. text, 120, 480)}})
   end
   return "sent"
 end) end
@@ -170,7 +186,7 @@ local array = msix.json and msix.json.array or function(t) return t or {} end
 
 local function fail(code, text) error(code .. ": " .. text, 0) end
 local function notify(session, text)
-  pcall(msix.ui.send, {session = session, name = "online.notify", data = {text = text:sub(1, 120)}})
+  pcall(msix.ui.send, {session = session, name = "online.notify", data = {text = utf8_cut(text, 120, 480)}})
 end
 local function send(session, name, data) pcall(msix.ui.send, {session = session, name = name, data = data}) end
 

@@ -7,7 +7,7 @@ description = "SixM Online: freeroam with activities, races, co-op missions, min
 extends = "freeroam"
 
 [resources]
-"start+" = ["online.progression", "online.activities", "online.races", "online.missions", "online.sessions", "online.homes", "online.garage", "online.creator", "online.social", "online.minigolf", "online.pool"]
+"start+" = ["online.progression", "online.activities", "online.races", "online.missions", "online.sessions", "online.homes", "online.garage", "online.creator", "online.social", "online.minigolf", "online.pool", "online.property", "online.furniture", "online.bank", "online.street", "online.jobs.taxi", "online.robberies"]
 
 [player_commands]
 "allowed+" = ["online-profile", "activities", "activity-join", "activity-leave", "activity-invite", "race", "mission",
@@ -16,8 +16,14 @@ extends = "freeroam"
               # Apartments (online.homes): start inside, guests, doorbell, leaving; surveyor commands check surveyors.
               "home-inside", "home-invite", "home-knock", "home-letin", "home-leave", "home-kick", "home-measure",
               "home-try", "home-check",
+              # Homes for sale (online.property): chat /homes opens the Homes page.
+              "homes",
+              # Staff money (online.bank): the resource refuses anyone who is not an owner (or holds sixm.money).
+              "money-give", "money-take", "money",
+              # Furniture (online.furniture): chat /furnish (or H inside your home) opens the furniture editor.
+              "furnish",
               # The personal vehicle (online.garage): the caller's own only.
-              "pv", "pv-register", "pv-request", "pv-release",
+              "pv", "pv-register", "pv-request", "pv-release", "pv-list", "pv-select",
               # The character creator (online.creator): the caller's own look only.
               "creator", "creator-set", "creator-reset",
               # Emotes and name tags (online.social): the caller's own emote only.
@@ -25,25 +31,53 @@ extends = "freeroam"
               # Minigolf (online.minigolf): chat "/minigolf join" near a course, leave, card.
               "minigolf",
               # Pool (online.pool): 8-ball at the table you stand at.
-              "pool"]
+              "pool",
+              # Street races (online.street): challenge the driver next to you, accept, no, cancel.
+              "streetrace",
+              # The taxi job (online.jobs.taxi): fares in your own car.
+              "taxi",
+              # Shared robberies (online.robberies, off by default): /rob status, leave, here; rob-site is the game
+              # module's robbery-site report.
+              "rob", "rob-site"]
 
 [grants]
 "online.progression" = ["sessions.read", "characters.read", "characters.manage", "characters.data", "economy.read", "sixm.ui.send", "sixm.online.policy", "commands.register"]
-"online.activities" = ["instances.read", "sessions.read", "economy.read", "economy.admin", "characters.data", "sixm.ui.send", "commands.register", "timers"]
+"online.activities" = ["instances.read", "sessions.read", "economy.read", "economy.admin", "characters.data", "store", "sixm.ui.send", "commands.register", "timers"]
 "online.races" = ["instances.read", "vehicles.read", "world.read", "sessions.read", "sixm.ui.send", "commands.register", "timers"]
 # Co-op missions: store keeps the per-account cooldowns and daily caps; rewards are paid by online.activities.
 "online.missions" = ["instances.read", "vehicles.read", "world.read", "sessions.read", "store", "sixm.ui.send", "commands.register", "timers"]
 # Pool: store keeps found tables and the daily caps; online.activities pays the small reward.
 "online.pool" = ["sessions.read", "instances.read", "world.read", "store", "sixm.ui.send", "commands.register", "ui.methods", "timers"]
+"online.street" = ["sessions.read", "instances.read", "world.read", "vehicles.read", "store", "sixm.ui.send", "commands.register", "timers"]
+"online.jobs.taxi" = ["sessions.read", "instances.read", "world.read", "vehicles.read", "store", "sixm.ui.send", "commands.register", "timers"]
 "online.sessions" = ["sessions.read", "instances.read", "instances.manage", "sixm.ui.send", "commands.register", "timers"]
+# Shared robberies (online.robberies): the crew's shares through economy.admin (online.progression's
+# currency_resources and grant_sources list it); the bank and player cooldowns and daily caps in the store; sixm.npcs
+# for a place's shared clerks (hands up, cower) and sixm.wanted for the stars of everyone inside (msix.combat.raise_wanted).
+# Off until its config.toml has enabled = true and real place coordinates.
+"online.robberies" = ["economy.read", "economy.admin", "sessions.read", "instances.read", "world.read", "vehicles.read", "store", "sixm.ui.send", "commands.register", "timers", "sixm.npcs", "sixm.wanted", "sixm.players.status"]
 "online.homes" = ["world.read", "timers", "sessions.read", "characters.data", "sixm.online.spawn", "sixm.ui.send", "commands.register", "ui.methods", "instances.read", "instances.manage", "store"]
 "online.garage" = ["vehicles.read", "vehicles.manage", "vehicles.admin", "world.read", "instances.read", "sessions.read", "sixm.ui.send", "commands.register", "ui.methods", "timers"]
+# Homes for sale: economy.admin takes the price from the buyer's cash and pays a sale back (online.progression's
+# currency_resources lists it); online.homes keeps the ownership.
+"online.property" = ["economy.read", "economy.admin", "sessions.read", "store", "sixm.ui.send", "ui.methods", "ui.events", "commands.register", "timers"]
+# Staff money (online.bank): /money-give and /money-take for owners; same account homes are bought from.
+"online.bank" = ["economy.read", "economy.admin", "sessions.read", "sixm.players.status", "sixm.players.permissions", "store", "sixm.ui.send", "commands.register", "ui.methods"]
+# Furniture: a layout per home in the store; economy.admin for optional piece prices (free in the first version;
+# online.progression's currency_resources lists it).
+"online.furniture" = ["economy.read", "economy.admin", "sessions.read", "store", "sixm.ui.send", "ui.methods", "ui.events", "commands.register"]
 "online.creator" = ["sessions.read", "characters.data", "world.read", "sixm.ui.send", "sixm.looks", "commands.register", "ui.methods", "timers"]
 "online.social" = ["world.read", "sessions.read", "vehicles.read", "instances.read", "sixm.ui.send", "commands.register", "ui.methods", "timers"]
 "online.minigolf" = ["instances.read", "world.read", "sessions.read", "characters.data", "store", "sixm.ui.send", "commands.register", "ui.methods", "timers"]
 
 # SixM Online: a death brings the player back at their home's door (not in a race or mission: online.homes takes the home
 # away while the character is in an activity). The rest of [combat] comes from freeroam.
+# 0.2.43: the game's own pocket cash is the player's SixM cash, both ways (PlaySixM/docs: developers/game-wallet.md): it shows
+# the SixM cash, the game's own spends (a repair, a shop, an NPC) are charged to it, NPC loot and a robbery's take
+# come in by their own rules, and any other rise is reverted.
+[economy]
+game_wallet = "sync"
+
 [combat]
 respawn_home_first = true
 

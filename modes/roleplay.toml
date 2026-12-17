@@ -115,6 +115,10 @@ police_dispatch = true
 [combat]
 enabled = true
 pvp = true                  # damage between players
+pvp_protection = true       # 0.2.43: F8 > Online > PvP Protection, each player's own switch (no damage to or from players)
+pvp_protection_default = false  # on for every character when it first joins
+pvp_protection_cooldown_s = 30  # between two changes of a player's switch
+pvp_protection_combat_s = 15    # no switching it on this long after a hit between players (or while wanted)
 firearm_damage = 20         # per hit, before armour (weapons not listed in [combat.weapons])
 melee_damage = 10
 firearm_range_m = 150

@@ -1,0 +1,52 @@
+-- Tests of example.menu_policy: sixm-server --test-resource resources/example.menu_policy
+
+local function server(s)
+  s:menu({mode = "everyone", features = {noclip = {"admin"}, god_mode = {"admin"}, spectate = {"admin"}}})
+  s:player({session = "s1", name = "Ada", character_id = "c1"})    -- a framework admin (config.toml admins)
+  s:player({session = "s2", name = "Bob", character_id = "c2"})    -- a player
+  s:emit("session.character_activated", {session = "s1", character_id = "c1"})
+  s:emit("session.character_activated", {session = "s2", character_id = "c2"})
+end
+
+test("the server's rules: a player without the role keeps the menu but not the admin features", function(s)
+  server(s)
+  local p = s:menu_policy("s2")
+  test.ok(p.enabled)
+  test.eq(p.features.noclip, false)
+  test.eq(p.features.teleport, true)
+end)
+
+test("a framework admin holds the admin role, with the duty features off until on duty", function(s)
+  server(s)
+  local p = s:menu_policy("s1")
+  test.ok(p.overridden)
+  test.eq(p.roles, {"admin"})
+  test.eq(p.features.noclip, false)
+  test.eq(s:command("staff-duty", {"s1"}), "On duty: noclip on")
+  test.eq(s:menu_policy("s1").features.god_mode, true)
+  test.eq(s:command("staff-duty", {"s1"}), "Off duty: noclip off")
+  test.ok(#s:messages({kind = "player.menu", to = "s1"}) >= 2, "each change is sent to the player's game")
+end)
+
+test("a player who is not staff cannot go on duty", function(s)
+  server(s)
+  local ok, err = s:try_command("staff-duty", {"s2"})
+  test.ok(not ok)
+  test.ok(tostring(err):find("denied"), err)
+end)
+
+test("a blocked attempt is explained once and counted", function(s)
+  server(s)
+  s:emit("sixm.menu.blocked", {session = "s2", feature = "noclip", source = "menu"})
+  s:emit("sixm.menu.blocked", {session = "s2", feature = "noclip", source = "menu"})
+  test.eq(#s:messages({kind = "notify", to = "s2"}), 1)
+  test.eq(s:command("menu-blocked"), "noclip 2")
+end)
+
+test("set_policy refuses what it does not know", function(s)
+  server(s)
+  local ok, err = pcall(s.menu_set, s, "s2", {features = {flying = true}})
+  test.ok(not ok and tostring(err):find("unknown feature"), err)
+  ok, err = pcall(s.menu_set, s, "s2", {features = {noclip = "yes"}})
+  test.ok(not ok and tostring(err):find("true or false"), err)
+end)
