@@ -1,3 +1,148 @@
-Release review notice
+Copyright 2026 the SixM project (PlaySixM). The contents of this repository are licensed under
+the SixM Community License 1.0 below, except third-party material listed in THIRD_PARTY_NOTICES.md.
 
-A public licence has not yet been granted for this staging tree. The proposed licence for its original material is MIT. Existing rights, notices and third-party terms continue to apply. No permission to redistribute any private component or trade mark is granted here.
+SixM Community License
+Version 1.0
+
+In short: you may use, change and share this software for anything to do with
+SixM: running a SixM server, making resources, pages and tools for SixM,
+learning, teaching and contributing. You may not use it for a different or
+competing multiplayer platform, remove SixM's sign-in or licensing checks, or
+present a fork as SixM. This summary is not part of the terms below.
+
+Acceptance
+
+By using, copying, modifying or distributing the software, you agree to these
+terms. If you do not agree, you have no rights to the software under this
+licence.
+
+Copyright licence
+
+The licensor grants you a non-exclusive, royalty-free, worldwide,
+non-sublicensable, non-transferable licence to use, copy, modify, prepare
+derivative works of and distribute the software, in each case only for a
+permitted purpose and subject to the limitations and conditions below.
+
+Permitted purposes
+
+You may use the software to:
+
+1. run, host or administer SixM servers, official or community-run, whether
+   or not you charge for hosting or access;
+2. develop, test, publish, share or sell resources, server modes, user
+   interface pages and tools that work with SixM;
+3. learn, document, teach or write about SixM; and
+4. prepare contributions to the SixM project.
+
+Limitations
+
+You may not:
+
+1. use the software, or anything derived from it, to build, run, operate,
+   support or promote a multiplayer platform, network, launcher, client or
+   game server other than SixM, or any service that replaces or competes
+   with SixM, including one that lets players join without SixM;
+2. port the software, or a substantial part of it, to another multiplayer
+   platform;
+3. remove, disable, bypass or weaken any SixM account sign-in, licence,
+   entitlement, update-signature or integrity check, or help anyone else do
+   so;
+4. remove or obscure any licensing, copyright or other notice in the
+   software; or
+5. use the SixM names or logos except as the trademark policy published with
+   the software (TRADEMARK.md) allows. A modified version you distribute must
+   not be called SixM or suggest that it is official.
+
+Distribution conditions
+
+If you distribute the software or a modified version of it, you must:
+
+1. give every recipient a copy of these terms or a link to them;
+2. keep the copyright, licence and third-party notices that come with it;
+3. mark the files you changed; and
+4. not impose terms that conflict with these terms.
+
+Recipients get their licence from the licensor under these terms, not from
+you.
+
+Your own work
+
+These terms cover only the software. Code, content and data you write
+yourself that does not contain the software, such as a resource that calls
+the SixM API, belongs to you and you may license it as you wish.
+
+Contributions
+
+Contributions to the software are accepted under the SixM Contributor License
+Agreement (CLA.md) published with the software.
+
+Patents
+
+The licensor grants you a licence, under any patent claims the licensor can
+license or becomes able to license, to make, have made, use, sell, offer for
+sale, import and have imported the software, in each case only for a
+permitted purpose and subject to the limitations and conditions of these
+terms. This licence does not cover any patent claims that you cause to be
+infringed by modifications or additions to the software. If you or your
+company make any written claim that the software infringes or contributes to
+infringement of any patent, your patent licence for the software granted
+under these terms ends immediately. If your company makes such a claim, your
+patent licence ends immediately for work on behalf of your company.
+
+Third-party material
+
+Parts of the software may come from third parties. They remain under their
+own licences, listed in the software's third-party notices. These terms do
+not change or replace those licences.
+
+Termination
+
+If you use the software in violation of these terms, your licence ends
+automatically. If the licensor notifies you of the violation and you stop
+it and fix it within 30 days of receiving that notice, your licence is
+reinstated, but only the first time. If your licence ends, you must stop
+using, copying, modifying and distributing the software.
+
+No other rights
+
+These terms do not imply any licences other than those expressly granted in
+these terms. They do not grant any right to SixM's services, servers,
+accounts, client, launcher application or other software that is not
+published under these terms.
+
+New versions
+
+The licensor may publish new versions of this licence. You may use the
+software under the version you received it under or under any later version.
+The licensor may also make the software, or parts of it, available under
+other licences.
+
+No warranty or liability
+
+As far as the law allows, the software comes as is, without any warranty or
+condition, and the licensor will not be liable to you for any damages arising
+out of these terms or the use or nature of the software, under any kind of
+legal claim.
+
+Definitions
+
+The licensor is the owner of the SixM project, which publishes the software
+as PlaySixM (https://github.com/PlaySixM).
+
+The software is the material the licensor makes available under these terms,
+including source code, documentation and configuration, and any part of it.
+
+SixM is the multiplayer project published by the licensor under that name,
+including its official servers, launcher, client, accounts and network, and
+servers run by others with the official SixM server software.
+
+You refers to the individual or entity agreeing to these terms.
+
+Your company is any legal entity, sole proprietorship or other kind of
+organisation that you work for, plus all organisations that have control
+over, are under the control of, or are under common control with that
+organisation. Control means ownership of substantially all the assets of an
+entity, or the power to direct its management and policies by vote, contract
+or otherwise. Control can be direct or indirect.
+
+Use means anything you do with the software requiring one of your licences.
