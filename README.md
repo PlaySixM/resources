@@ -80,3 +80,7 @@ for r in resources/*/; do [ -f "$r/test.lua" ] && lua5.4 tools/sixm_test.lua "${
 `tools/sixm_test.lua` is a copy of the [SDK](https://github.com/PlaySixM/sdk)'s `lua/sixm_test.lua`. A server runs the same tests with `sixm-server --test-resource resources/<id>`.
 
 `example.board` has no offline test yet. The vehicle spawn placement checks only the cars and players the server knows about, not terrain or traffic.
+
+## Licence
+
+Published under the [SixM Community License](LICENSE): free to use, change and share for SixM, not for other platforms. The SixM name and logo are for the official project ([TRADEMARK.md](TRADEMARK.md)); contributions follow [CONTRIBUTING.md](CONTRIBUTING.md) and the [CLA](CLA.md).

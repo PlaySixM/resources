@@ -1,0 +1,37 @@
+name: Feature request
+description: Suggest an improvement to the SixM resources.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea. Check the open issues first in case someone asked already.
+        Requests that only make sense outside SixM (another platform, removing sign-in or licence checks) are closed.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Who runs into it, and what do they do today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you would like
+      description: What should happen. An example resource, command or screenshot helps.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered
+  - type: dropdown
+    id: contribute
+    attributes:
+      label: Would you open a pull request for it?
+      options:
+        - "Yes"
+        - "Maybe, with some help"
+        - "No"
+    validations:
+      required: true
