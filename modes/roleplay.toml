@@ -65,6 +65,9 @@ resources = ["hud", "notifications", "chat", "players", "character", "inventory"
 hud_modules = ["vitals", "economy", "needs", "voice", "location"]
 
 [vitals]
+# 0.2.43: double the game's base health of 100 (the SixM bodies), as GTA Online players have more than the
+# street. Respawns and teleport heals fill it; regeneration stops at regen_cap_percent of it; the game shows the share.
+max_health = 200
 runtime_respawn = true
 respawn_health = 0
 respawn_clears_armor = true
@@ -119,21 +122,21 @@ pvp_protection = true       # 0.2.43: F8 > Online > PvP Protection, each player'
 pvp_protection_default = false  # on for every character when it first joins
 pvp_protection_cooldown_s = 30  # between two changes of a player's switch
 pvp_protection_combat_s = 15    # no switching it on this long after a hit between players (or while wanted)
-firearm_damage = 20         # per hit, before armour (weapons not listed in [combat.weapons])
-melee_damage = 10
+firearm_damage = 25         # per hit, before armour (weapons not listed in [combat.weapons]): 8 body hits from full health
+melee_damage = 20           # a punch: 10 to put down a player at full health (200), as a GTA Online fist fight
 firearm_range_m = 150
 melee_range_m = 2.5         # effective reach of a punch (plus at most 1 m for moving players)
 melee_cone_deg = 90         # a punch: the victim in the attacker's front half (closer than 1.5 m: any direction)
 firearm_cone_deg = 100      # on foot, a shot must be within this of the shooter's heading (180: no check)
 hits_per_second = 12        # hit budget per attacker
-victim_damage_per_second = 100  # player damage one victim takes a second, from everyone together (0: no cap)
+victim_damage_per_second = 200  # player damage one victim takes a second, from everyone together (0: no cap)
 spawn_protection_s = 5      # after a respawn: no player damage either way (ends when the player attacks)
 teleport_protection_s = 15  # after any teleport (the join, a respawn, a home, a door, a menu teleport): full health
                             # and no damage of any kind (ends when the player attacks); 0: off
 teleport_heal_lock_s = 30   # no heal to full within this long of another player's hit (the protection still applies)
 regen = true                # the server regenerates health (the game's own recharge is switched off)
 regen_delay_s = 8           # since the last damage
-regen_per_tick = 2          # health per second
+regen_per_tick = 4          # health per second (to the cap in 25 s from empty)
 regen_cap_percent = 50      # of the maximum
 respawn_fallback_s = 30     # a dead character nobody respawned is respawned by the server
 respawn_at_home = true      # a character's home counts as a safe point
