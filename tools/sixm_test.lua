@@ -271,7 +271,7 @@ local function new_server(case_name)
   local s = setmetatable({
     case = case_name, now_ms = 0, started = false, next_id = 0,
     listeners = {}, queue = {}, timers = {}, commands = {}, exports = {}, methods = {},
-    natives = {}, deps = {}, denied = {}, players = {}, store = {}, config_overrides = {},
+    natives = {}, deps = {}, denied = {}, players = {}, store = {}, config_overrides = {}, menu_overrides = {},
     sent = {}, logs = {}, errors = {}, emitted = {}, allow_errors = false, serving = {},
     http_routes = {}, http_pending = {}, http_done = {}, http_made = {}, http_next = 0,
   }, Server)
@@ -437,6 +437,77 @@ local function install_default_natives(s)
     end
     s.sent[#s.sent + 1] = {kind = "notify", to = m.session, text = m.text}
     return true
+  end)
+  -- msix.menu.* (the F8 menu's policy, PlaySixM/docs: developers/menu-policy.md): the server's rules over s:menu{...} (gameplay.toml
+  -- [menu]) and each player's roles (s:player{roles = {...}}); what set_policy sent is in s:messages({kind = "player.menu"}).
+  local features = {"teleport", "vehicle_spawn", "vehicle_tools", "god_mode", "never_wanted", "weapons", "noclip",
+                    "freecam", "sandbox", "visuals", "player_list", "spectate", "appearance", "pvp_protection"}
+  local known = {}
+  for _, f in ipairs(features) do known[f] = true end
+  local function policy(session)
+    local p = s.players[session]
+    local cfg = s.menu_cfg or {}
+    local o = s.menu_overrides[session]
+    local held = {}
+    for _, r in ipairs(p.roles or {}) do held[r] = true end
+    for _, r in ipairs(o and o.roles or {}) do held[r] = true end
+    local function holds(list) for _, r in ipairs(list) do if held[r] then return true end end return false end
+    local mode = cfg.mode or "everyone"
+    local enabled = mode == "everyone" or (mode == "roles" and holds(cfg.roles or {}))
+    if o and o.enabled ~= nil then enabled = o.enabled end
+    local out = {}
+    for _, f in ipairs(features) do
+      local rule = (cfg.features or {})[f]
+      local on = rule == nil or rule == true or rule == "allow" or (type(rule) == "table" and holds(rule))
+      if o and o.features and o.features[f] ~= nil then on = o.features[f] end
+      out[f] = enabled and on
+    end
+    local roles = {}
+    for r in pairs(held) do roles[#roles + 1] = r end
+    table.sort(roles)
+    return {session = session, enabled = enabled, mode = mode, features = out, roles = roles, overridden = o ~= nil}
+  end
+  native("menu.get_policy", "sixm.menu.read", function(session)
+    if type(session) == "table" then session = session.session end
+    if type(session) ~= "string" or session == "" then error("menu.get_policy(session)", 0) end
+    if not s.players[session] then return nil end
+    return policy(session)
+  end)
+  native("menu.set_policy", "sixm.menu.manage", function(session, t)
+    if type(session) ~= "string" or session == "" then error("menu.set_policy(session, {...} | nil)", 0) end
+    if not s.players[session] then error("not-found: the session is not playing", 0) end
+    if t == nil then
+      s.menu_overrides[session] = nil
+    else
+      if type(t) ~= "table" then error("menu.set_policy: the policy is a table {enabled = bool, roles = {...}, features = {name = bool}}", 0) end
+      for k, v in pairs(t) do
+        if k == "enabled" then
+          if type(v) ~= "boolean" then error("menu.set_policy: enabled must be true or false", 0) end
+        elseif k == "roles" then
+          if type(v) ~= "table" then error("menu.set_policy: roles must be a list of role names", 0) end
+          for _, r in ipairs(v) do
+            if type(r) ~= "string" or not r:match("^[a-z0-9_%-]+$") or #r > 32 then error("menu.set_policy: roles: each is a role name (1-32 of a-z 0-9 _ -)", 0) end
+          end
+        elseif k == "features" then
+          if type(v) ~= "table" then error("menu.set_policy: features must be a table {name = true | false}", 0) end
+          for f, on in pairs(v) do
+            if not known[f] then error("menu.set_policy: features: unknown feature '" .. tostring(f) .. "'", 0) end
+            if type(on) ~= "boolean" then error("menu.set_policy: features." .. f .. " must be true or false", 0) end
+          end
+        else
+          error("menu.set_policy: unknown key '" .. tostring(k) .. "' (enabled, roles, features)", 0)
+        end
+      end
+      s.menu_overrides[session] = (next(t) ~= nil) and copy(t) or nil
+    end
+    local now = policy(session)
+    s.sent[#s.sent + 1] = {kind = "player.menu", to = session, name = "player.menu", data = copy(now)}
+    return now
+  end)
+  native("players.game_wallet", "sixm.players.wallet", function(session)
+    if type(session) == "table" then session = session.session end
+    local p = s.players[session or ""]
+    return p and p.game_wallet and copy(p.game_wallet) or nil
   end)
   native("time.now_ms", "", function() return s.now_ms end)
   native("online.realm", "", function() return "" end)
@@ -674,10 +745,16 @@ end
 function Server:player(p)
   assert(type(p) == "table" and type(p.session) == "string", "s:player{session = ..., name = ..., character_id = ...}")
   self.players[p.session] = {session = p.session, name = p.name or p.session, character_id = p.character_id,
-                             account_id = p.account_id or ("acc-" .. p.session), display_name = p.display_name or p.name or p.session}
+                             account_id = p.account_id or ("acc-" .. p.session), display_name = p.display_name or p.name or p.session,
+                             roles = p.roles and copy(p.roles) or {}, game_wallet = p.game_wallet and copy(p.game_wallet) or nil}
   return self
 end
-function Server:leave(session) self.players[session] = nil end
+function Server:leave(session) self.players[session] = nil; self.menu_overrides[session] = nil end
+-- The server's [menu] table (gameplay.toml) for msix.menu.*: {mode = "roles", roles = {...}, features = {god_mode = {"admin"}}}.
+function Server:menu(cfg) self.menu_cfg = copy(cfg); return self end
+-- msix.menu.get_policy / set_policy as the resource sees them (set_policy errors as it raises them).
+function Server:menu_policy(session) self:start(); return copy(self.natives["menu.get_policy"].fn(session)) end
+function Server:menu_set(session, t) self:start(); return copy(self.natives["menu.set_policy"].fn(session, t)) end
 
 -- msix.http.*: a backend the resource may call. Requests whose URL starts with `prefix` go to
 -- handler(request) with request = {id, url, method, headers, body, json}; it returns the response

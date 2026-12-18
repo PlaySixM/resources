@@ -1,0 +1,4 @@
+# The framework's own admins, by account (a real framework reads its database).
+admins = ["acc-s1"]
+# What going on duty adds for an admin (features msix.menu.set_policy may switch).
+duty_features = ["noclip", "god_mode", "spectate", "teleport"]

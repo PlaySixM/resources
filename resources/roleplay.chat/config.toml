@@ -7,7 +7,7 @@
 #   [resource_config."roleplay.chat".extra_channels.radio]
 #   range_m = 0
 #   format = "[Radio] {name}: {text}"
-max_length = 200
+max_length = 200        # characters (any language), at most 480 bytes
 rate_ms = 800          # one line per player this often
 
 [channels.chat]

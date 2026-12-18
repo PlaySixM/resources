@@ -1,0 +1,21 @@
+[resource]
+id = "example.menu_policy"
+name = "F8 menu policy from a framework (example)"
+version = "1.0.0"
+description = "How a roleplay framework drives the F8 menu's policy per player (PlaySixM/docs: developers/menu-policy.md): its admins get the admin features, a duty toggle switches noclip and god mode, and blocked attempts are counted and explained."
+authors = ["SixM"]
+scripts = ["main.lua"]
+config = "config.toml"
+permissions = ["sixm.menu.read", "sixm.menu.manage", "commands.register", "players.notify"]
+
+# gameplay.toml (the server operator):
+#   [menu]
+#   mode = "everyone"
+#   [menu.features]
+#   noclip = ["admin"]
+#   god_mode = ["admin"]
+#   spectate = ["admin"]
+#   [grants]
+#   "example.menu_policy" = ["sixm.menu.read", "sixm.menu.manage", "commands.register", "players.notify"]
+#   [player_commands]
+#   allowed = [..., "staff-duty"]

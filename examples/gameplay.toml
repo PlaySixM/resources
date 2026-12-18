@@ -26,6 +26,9 @@
 "online.missions" = ["instances.read", "vehicles.read", "world.read", "sessions.read", "store", "sixm.ui.send", "commands.register", "timers"]
 # http.request reaches only the URLs listed in [http] below.
 "example.backend" = ["http.request", "commands.register", "players.notify"]
+# The F8 menu's policy from a framework (0.2.43): read and change one player's menu. Pair it with a [menu] table, e.g.
+# [menu.features] noclip = ["admin"], god_mode = ["admin"], spectate = ["admin"].
+"example.menu_policy" = ["sixm.menu.read", "sixm.menu.manage", "commands.register", "players.notify"]
 
 # The page folder (UI id) example.board may address with msix.ui.emit{ui = ...}.
 [resource_api.ui]
@@ -47,7 +50,7 @@ allowed = ["chat", "players", "player-list", "voice-state",
            "spawncar", "dv", "getin", "getout", "vehicle",
            "job-start", "job-quit", "job-status",
            "race-start", "race-leave", "race-top",
-           "mission", "backend-link",
+           "mission", "backend-link", "staff-duty",
            "money", "pay", "deposit", "withdraw", "id", "use",
            "me", "do", "ooc", "looc", "whisper", "shout",
            "job", "jobs", "duty", "hire", "fire", "promote"]
