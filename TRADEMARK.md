@@ -34,6 +34,6 @@ repository sets out what a fork may be used for.
 
 ## Questions
 
-Ask before you use the name or logos in a way this page does not cover: open an issue, ask on the
-[Discord](https://discord.gg/playsixm) or email sixmsupport@gmail.com. We may update this policy;
+Ask before you use the name or logos in a way this page does not cover: open an issue or ask on the
+[Discord](https://discord.gg/playsixm). We may update this policy;
 the version in the repository is the current one.
