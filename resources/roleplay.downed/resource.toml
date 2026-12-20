@@ -1,0 +1,7 @@
+[resource]
+id = "roleplay.downed"
+name = "Downed player example"
+version = "1.0.0"
+description = "Example server injury policy. Revive a fall in place or use a named recovery point."
+scripts = ["main.lua"]
+permissions = ["vitals.read", "vitals.manage", "timers"]

@@ -1,6 +1,6 @@
 # SixM starter resources
 
-Example Lua resources for a SixM server. They match SixM 0.2.43. Each folder under `resources/` has a `resource.toml` that lists the permissions it needs and the resources it depends on. The server grants each resource only the permissions requested in its manifest **and** granted in `gameplay.toml`. The [developer guides](https://github.com/PlaySixM/docs/blob/main/developers/README.md) walk through them.
+Example Lua resources for a SixM server. They match SixM 0.2.44. Each folder under `resources/` has a `resource.toml` that lists the permissions it needs and the resources it depends on. The server grants each resource only the permissions requested in its manifest **and** granted in `gameplay.toml`. The [developer guides](https://github.com/PlaySixM/docs/blob/main/developers/README.md) walk through them.
 
 | Resource | What it does | Needs |
 |---|---|---|
@@ -19,8 +19,17 @@ Example Lua resources for a SixM server. They match SixM 0.2.43. Each folder und
 | `roleplay.core` | The roleplay base: starting money, `/money`, `/pay`, `/deposit`, `/withdraw`, `/id`, `/use` | `gameplay.characters` |
 | `roleplay.chat` | In-character chat within range, `/me`, `/do`, `/ooc`, `/looc`, `/whisper`, `/shout`; channels and ranges are configuration | nothing else |
 | `roleplay.jobs` | Jobs with grades and duty, salaries on duty, `/hire`, `/promote`, `/fire` | `roleplay.core` |
+| `gameplay.shops` | Example shop, items and inventory | `gameplay.characters` |
+| `gameplay.apartments` | Example property definitions with placeholder locations | `gameplay.characters` |
+| `roleplay.downed` | Optional injury policy for developers. Review the recovery logic before enabling it. | Server vitals |
 
-`gameplay.characters` is the server package's character resource. It is not in this repository. `gameplay.shops` (needed by `example.shop`, and started by the roleplay mode with `gameplay.apartments`) is not in a server package or this repository yet.
+## Run Roleplay
+
+Stop the server and back up your data directory. Keep your existing folders, including `gameplay.characters`, `gameplay.lifecycle` and `online.chat`.
+
+1. Copy the five folders inside the 0.2.44 server archive's `optional/roleplay/` into `sixm-data/resources/`. You can also get them here under `resources/`. They are `roleplay.core`, `roleplay.chat`, `roleplay.jobs`, `gameplay.shops` and `gameplay.apartments`. Each folder should contain its own `resource.toml`. Merge any custom edits first.
+2. Put `mode = "roleplay"` at the very top of `sixm-data/gameplay.toml`, before `[gameplay]`. Replace a preexisting top-level mode. The `mode` entry in `[listing]` only changes the browser label. A command-line mode or `SIXM_MODE` overrides the file.
+3. Restart the server. Look for `roleplay` in the mode event and eight resources in `gameplay_ready` on a stock setup. Keep `roleplay.downed` separate unless you are building a custom injury system.
 
 The other SixM Online resources (`online.progression`, `online.activities`, `online.races`, `online.sessions`, `online.homes`, `online.garage`, `online.creator`, `online.social`, `online.minigolf`, `online.pool` and, from 0.2.43, `online.property`, `online.furniture`, `online.bank`, `online.street`, `online.jobs.taxi`, `online.robberies`) ship with the server, not in this repository: under `presets/freeroam/resources/` in a server package and in `examples/` of the launcher's install folder. `online.missions` needs `online.activities` from there. [SixM Online for resource developers](https://github.com/PlaySixM/docs/blob/main/developers/sixm-online.md) describes their exports, events and rules.
 

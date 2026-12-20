@@ -1,0 +1,23 @@
+# Synthetic properties: interiors and coordinates are placeholders. A runtime adapter
+# maps interior_id to real content later (see docs/gameplay/PROPERTY.md).
+currency = "USD"
+
+[[apartments]]
+id = "apt.harbor.1"
+name = "Harbor View 1"
+price = 2500000          # 25,000.00
+rent_price = 75000       # 750.00 per week
+interior_id = "interior.apartment.small"
+storage_slots = 20
+entry = { x = 120.0, y = -45.5, z = 12.0, heading = 90.0 }
+exit = { x = 118.0, y = -45.5, z = 12.0, heading = 270.0 }
+
+[[apartments]]
+id = "apt.harbor.2"
+name = "Harbor View 2"
+price = 3200000
+rent_price = 0           # not for rent
+interior_id = "interior.apartment.medium"
+storage_slots = 40
+entry = { x = 140.0, y = -45.5, z = 12.0, heading = 90.0 }
+exit = { x = 138.0, y = -45.5, z = 12.0, heading = 270.0 }
