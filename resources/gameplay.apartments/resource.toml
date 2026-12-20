@@ -1,0 +1,11 @@
+[resource]
+id = "gameplay.apartments"
+name = "Apartments (reference)"
+version = "1.0.0"
+description = "Synthetic apartments: list, buy, sell, invite, enter."
+scripts = ["main.lua"]
+config = "config.toml"
+permissions = ["gameplay.define", "property.read", "property.manage", "commands.register"]
+
+[dependencies]
+"gameplay.characters" = "^2.0"

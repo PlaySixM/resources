@@ -7,3 +7,5 @@ allow_restricted = false  # restricted models (police, emergency) are not spawne
 spawn_cooldown_s = 5      # per character, including immediately after deleting a car
 max_freeroam_vehicles = 32 # share of the vehicle service's global spawn limit
 vehicle_clearance_m = 6.0 # minimum centre distance from other server-tracked cars in the same instance
+max_flight_bikes = 2       # requires [menu.features] special_vehicles, 0 disables spawning
+flight_speed_mps = 45      # assisted speed limit including boost, 15 to 75

@@ -1,0 +1,33 @@
+currency = "USD"
+
+[[items]]
+id = "water"
+label = "Bottle of water"
+max_stack = 20
+weight = 500
+
+[[items]]
+id = "sandwich"
+label = "Sandwich"
+max_stack = 10
+weight = 300
+
+[[items]]
+id = "jacket.denim"
+label = "Denim jacket"
+stackable = false
+weight = 1200
+equip_slot = "torso"
+
+[[listings]]
+def_id = "water"
+price = 150
+
+[[listings]]
+def_id = "sandwich"
+price = 450
+
+[[listings]]
+def_id = "jacket.denim"
+price = 8900
+stock = 25

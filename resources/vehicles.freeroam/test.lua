@@ -1,4 +1,4 @@
--- Tests of vehicles.freeroam: sixm-server --test-resource resources/vehicles.freeroam
+-- Tests of vehicles.freeroam: sixm-server --test-resource server/examples/vehicles.freeroam
 --
 -- 0.2.41.1 (owner report: "when I get into someone else's car who left, or a random unlocked super car on the street,
 -- it instantly despawns"): a car another player drives is no longer its spawner's one car, so the spawner's next
@@ -31,7 +31,7 @@ local function services(s)
   end
   s:dependency("gameplay.characters", {version = "2.0.0", exports = {character_of = function(session) return ({s1 = "c1", s2 = "c2"})[session] end}})
   s:stub("vehicles.models", function() return {sedan = {label = "Sedan", support = "experimental"},
-    super = {label = "Super", support = "experimental"}} end, "vehicles.read")
+    super = {label = "Super", support = "experimental"}, pulsebike = {label = "Pulsebike", support = "experimental"}} end, "vehicles.read")
   s:stub("vehicles.get", function(q) return copy(car(q.vehicle_id)) end, "vehicles.read")
   s:stub("vehicles.spawned", function()
     local r = {}
@@ -59,6 +59,7 @@ local function services(s)
       for _, o in ipairs(old.seats) do if o then error("occupied: previous car still has occupants", 0) end end
     end
     local c = w.add(q.character_id, q.model, q.location)
+    c.metadata.flight_speed = q.flight_speed
     w.sit(q.character_id, c.vehicle_id, 0)
     if q.replace then
       w.cars[q.replace] = nil
@@ -75,6 +76,22 @@ local function services(s)
 end
 local function spawned(r) return r:match("^spawned %S+ (%S+)") end
 local function count(w) local n = 0 for _ in pairs(w.cars) do n = n + 1 end return n end
+
+test("flight: ordinary model spawn cannot claim flight and the server caps active bikes", function(s)
+  local w = services(s)
+  s:command("spawncar", {"s1", "pulsebike", "flight"})
+  test.ok(not w.last_spawn.flight_speed)
+  s:advance(6000)
+  s:command("spawnflight", {"s1", "super"})
+  test.eq(w.last_spawn.model, "pulsebike")
+  test.eq(w.last_spawn.flight_speed, 45)
+  w.add("another", "pulsebike", {x=60,y=60,z=0}).metadata.flight_speed = 45
+  local ok, r = s:try_command("spawnflight", {"s2"})
+  test.ok(not ok and tostring(r):find("capacity"))
+  s:advance(6000)
+  s:command("spawnflight", {"s1"})
+  test.eq(count(w), 2)
+end)
 
 test("spawncar: the car is not bound to its spawner, and a new spawn replaces the empty previous car", function(s)
   local w = services(s)

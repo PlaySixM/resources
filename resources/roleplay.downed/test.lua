@@ -1,0 +1,32 @@
+local function fixture(s)
+  local out = {}
+  s:stub("players.vitals", function() return {state = "dead", deaths = 1, max_health = 100} end, "vitals.read")
+  s:stub("players.revive", function(p) out.revive = p end, "vitals.manage")
+  s:stub("players.respawn", function(p) out.respawn = p end, "vitals.manage")
+  return out
+end
+test("a fall revives in place", function(s)
+  local out = fixture(s)
+  s:emit("gameplay.player.downed", {character_id="example", cause="fall", deaths=1})
+  s:advance(7999)
+  test.eq(out.revive, nil)
+  s:advance(1)
+  test.eq(out.revive, {character_id="example", health=50})
+  test.eq(out.respawn, nil)
+end)
+test("other causes use the selected spawn", function(s)
+  local out = fixture(s)
+  s:emit("gameplay.player.downed", {character_id="example", cause="vehicle", deaths=1})
+  s:advance(8000)
+  test.eq(out.respawn, {character_id="example", spawn_point="spawn.default"})
+  test.eq(out.revive, nil)
+end)
+test("a disconnection or another recovery cancels stale work", function(s)
+  local out = fixture(s)
+  for _, event in ipairs({"gameplay.player.respawned", "session.character_deactivated", "session.suspended"}) do
+    s:emit("gameplay.player.downed", {character_id="example", cause="npc", deaths=1})
+    s:emit(event, {character_id="example"})
+    s:advance(8000)
+    test.eq(out.respawn, nil)
+  end
+end)

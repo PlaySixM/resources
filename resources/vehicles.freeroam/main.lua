@@ -108,8 +108,7 @@ local function spawn_location(session, p, instance, fleet)
   error("occupied: no clear vehicle spawn near the player", 0)
 end
 
-msix.commands.register("spawncar", "spawncar <session> <model>", function(args)
-  local session, model = args[1], args[2]
+local function spawn(session, model, flight)
   if not model then error("invalid: spawncar <model>", 0) end
   if next(allowed) and not allowed[model] then error("restricted: " .. model .. " is not available here", 0) end
   local m = msix.vehicles.models()[model]
@@ -125,6 +124,17 @@ msix.commands.register("spawncar", "spawncar <session> <model>", function(args)
   end
   local fleet = msix.vehicles.spawned()
   local previous, count = owned_car(fleet, id)
+  local flight_speed
+  if flight then
+    local limit = math.max(0, math.min(8, math.floor(cfg.max_flight_bikes or 2)))
+    local active = 0
+    for _, car in ipairs(fleet) do
+      if car.temporary and car.metadata and car.metadata.resource == source and car.metadata.flight_speed and
+         not (previous == car and not occupied_by_other(car, id)) then active = active + 1 end
+    end
+    if active >= limit then error("capacity: flight bike limit reached", 0) end
+    flight_speed = math.max(15, math.min(75, math.floor(cfg.flight_speed_mps or 45)))
+  end
   -- One vehicle each: sitting in your own spawned vehicle does not block a new spawn; you leave it and the
   -- new one replaces it. Any other vehicle (someone else's) still has to be left first.
   local seat = msix.vehicles.seat_of({character_id = id})
@@ -152,9 +162,16 @@ msix.commands.register("spawncar", "spawncar <session> <model>", function(args)
   -- goes after idle_despawn_s. Servers before 0.2.41.1 ignore it and bind the car to you.
   local v = msix.vehicles.spawn_driven({character_id = id, model = model, location = where, bound = false,
     idle_despawn_s = cfg.idle_despawn_s, replace = previous and previous.vehicle_id,
-    generation = previous and previous.generation})
+    generation = previous and previous.generation, flight_speed = flight_speed})
   if handed then pcall(mark_taken, handed.car, handed.to) end
   return string.format("spawned %s %s %s", model, v.vehicle_id, v.generation)
+end
+
+msix.commands.register("spawncar", "spawncar <session> <model>", function(args)
+  return spawn(args[1], args[2], false)
+end)
+msix.commands.register("spawnflight", "spawnflight <session>", function(args)
+  return spawn(args[1], "pulsebike", true)
 end)
 
 -- Whoever drives a car becomes its keeper: a spawner's car someone else drives is marked taken; the spawner getting

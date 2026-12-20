@@ -1,0 +1,11 @@
+[resource]
+id = "gameplay.shops"
+name = "Shops (reference)"
+version = "1.0.0"
+description = "Defines items and a general store; players buy and inspect their inventory."
+scripts = ["main.lua"]
+config = "config.toml"
+permissions = ["gameplay.define", "shops.buy", "inventory.read", "inventory.manage", "commands.register"]
+
+[dependencies]
+"gameplay.characters" = "^2.0"
