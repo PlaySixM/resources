@@ -3,7 +3,7 @@ site = "example.guide"
 x = -30.0
 y = 45.0
 z = 2.8
-reach_m = 3
+reach_m = 3               # metres, 0.5 to 60
 name = "Guide"
 
 # What they can tell you. Up to 4. The first one is on the E key.
