@@ -146,6 +146,15 @@ car_despawn_after_s = 10
 in_place_handover = true
 robbery_clerks = true
 
+# While the weather is one of the snow_ weathers, "snow" or "blizzard", people wear warm looks of their own models (0.2.46): pedestrians,
+# drivers, police and placed people without an outfit of their own. When the weather turns, people change only far
+# from every player (80 m or more). On the street and in the cars are then SixM's winter people instead of `models` (people = []: your
+# `models`, in their warm looks). Off, or lists of your own (look numbers from 0):
+# [population.winter]
+# enabled = false
+# looks = ["a_m_y_aa_streetwear_casual_mixed_mid_00: 3, 7, 12"]
+# people = ["a_m_y_aa_streetwear_casual_mixed_mid_00"]
+
 [population.police]
 enabled = true
 ped_models = ["s_m_x_vc_policedispatch_00", "s_f_x_vc_policedispatch_00", "s_m_x_vb_policeambient_00", "s_f_x_vb_policeambient_00"]
