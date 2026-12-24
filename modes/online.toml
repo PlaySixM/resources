@@ -167,6 +167,106 @@ hold_s = 10
 body_stay_s = 60
 max_bodies = 24
 
+# The people at the shops of online.business ("biz_<id>") and the places of online.underworld ("uw_<id>"); the resources put them
+# there. In a server's own gameplay.toml [[population."sites+"]] adds a site
+# to these; [[population.sites]] there replaces them all, and then nobody stands at these places.
+[[population.sites]]
+name = "biz_washed-ashore"
+x = -213.62
+y = -68.58
+z = 4.21
+radius_m = 80
+[[population.sites]]
+name = "uw_worn-out"
+x = -1622.39
+y = 441.4
+z = 4.5
+radius_m = 80
+[[population.sites]]
+name = "uw_lockup"
+x = 1766.01
+y = 430.23
+z = 3.5
+radius_m = 80
+[[population.sites]]
+name = "uw_raceway"
+x = -6786.2
+y = 2331.2
+z = 18.8
+radius_m = 80
+[[population.sites]]
+name = "uw_liquor-33"
+x = -1297.76
+y = -400.77
+z = 3.5
+radius_m = 80
+[[population.sites]]
+name = "uw_uncle-jack"
+x = -821.01
+y = -971.5
+z = 2.6
+radius_m = 80
+[[population.sites]]
+name = "uw_palmis"
+x = -1071.11
+y = 1271.57
+z = 5.1
+radius_m = 80
+[[population.sites]]
+name = "uw_one-stop"
+x = 1775.57
+y = 1396.19
+z = 4.1
+radius_m = 80
+[[population.sites]]
+name = "uw_zaks"
+x = -760.02
+y = 1785.4
+z = 3.49
+radius_m = 80
+[[population.sites]]
+name = "uw_discount"
+x = -1984.31
+y = -2158.29
+z = 5.1
+radius_m = 80
+[[population.sites]]
+name = "uw_alpha-gas"
+x = -5281.33
+y = 3579.35
+z = 65.3
+radius_m = 80
+[[population.sites]]
+name = "uw_three-sheets"
+x = -2479.59
+y = -5967.65
+z = 4.4
+radius_m = 80
+[[population.sites]]
+name = "uw_vc-pawn"
+x = -673.68
+y = 1166.43
+z = 4.39
+radius_m = 80
+[[population.sites]]
+name = "uw_dorado"
+x = -1194.62
+y = 706.58
+z = 4.4
+radius_m = 80
+[[population.sites]]
+name = "uw_pawn-city"
+x = -1451.98
+y = -599.19
+z = 3.4
+radius_m = 80
+[[population.sites]]
+name = "uw_ernesto"
+x = -1661.81
+y = -2082.88
+z = 5.2
+radius_m = 80
+
 # 0.2.42: vehicle races are offered too (measured from the racer's car); false leaves only the on-foot trials.
 [resource_config."online.races"]
 vehicles_enabled = true
