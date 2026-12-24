@@ -1,4 +1,14 @@
-{"methods": {
-  "example.shop.catalog": {"permission": "app.call:example.shop.catalog"},
-  "example.shop.buy": {"permission": "app.call:example.shop.buy"}
-}}
+{
+  "methods": {
+    "example.shop.catalog": {"permission": "app.call:example.shop.catalog"},
+    "example.shop.buy": {
+      "permission": "app.call:example.shop.buy",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["item"],
+        "properties": {"item": {"type": "string"}, "quantity": {"type": "integer", "minimum": 1}}
+      }
+    }
+  }
+}

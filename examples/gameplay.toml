@@ -18,12 +18,14 @@
 "example.board" = ["ui.methods", "ui.events", "store", "commands.register"]
 "roleplay.core" = ["sessions.read", "characters.read", "characters.data", "economy.read", "economy.transfer", "economy.admin",
                    "inventory.read", "inventory.manage", "players.notify", "commands.register"]
-"roleplay.chat" = ["sessions.read", "characters.read", "world.read", "sixm.ui.send", "sixm.players.status", "commands.register"]
+"roleplay.chat" = ["sessions.read", "characters.read", "world.read", "instances.read", "sixm.ui.send", "sixm.players.status", "commands.register"]
 "roleplay.jobs" = ["sessions.read", "characters.data", "economy.admin", "sixm.players.status", "sixm.players.permissions",
                    "players.notify", "store", "commands.register"]
 # Co-op missions (SixM Online). Needs online.activities, which ships with the server package and pays the rewards;
 # list online.missions in online.activities' type_resources (the online mode does both).
 "online.missions" = ["instances.read", "vehicles.read", "world.read", "sessions.read", "store", "sixm.ui.send", "commands.register", "timers"]
+# Press-E prompts (0.2.46). sixm.npcs finds the person, sixm.interact shows the prompt.
+"example.guide" = ["commands.register", "sessions.read", "world.read", "players.notify", "sixm.npcs", "sixm.interact"]
 # http.request reaches only the URLs listed in [http] below.
 "example.backend" = ["http.request", "commands.register", "players.notify"]
 # The F8 menu's policy from a framework (0.2.43): read and change one player's menu. Pair it with a [menu] table, e.g.
@@ -50,7 +52,7 @@ allowed = ["chat", "players", "player-list", "voice-state",
            "spawncar", "dv", "getin", "getout", "vehicle",
            "job-start", "job-quit", "job-status",
            "race-start", "race-leave", "race-top",
-           "mission", "backend-link", "staff-duty",
+           "mission", "backend-link", "staff-duty", "guide",
            "money", "pay", "deposit", "withdraw", "id", "use",
            "me", "do", "ooc", "looc", "whisper", "shout",
            "job", "jobs", "duty", "hire", "fire", "promote"]

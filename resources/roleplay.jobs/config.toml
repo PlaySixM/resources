@@ -5,6 +5,7 @@
 #   [[resource_config."roleplay.jobs".jobs]] ...
 currency = "USD"
 pay_interval_s = 600
+duty_resume_s = 1800          # after a server restart players are still on duty when they return within this long (0: never)
 staff_roles = ["owner", "admin"]
 manage_permission = "roleplay.jobs.manage"
 

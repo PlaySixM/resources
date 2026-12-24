@@ -45,8 +45,8 @@ runtime_respawn = true
 respawn_health = 0
 respawn_clears_armor = true
 
-# Where characters appear: replace with your own in gameplay.toml ([[vitals.spawn_points]] there
-# replaces this list).
+# Where characters respawn: replace with your own in gameplay.toml ([[vitals.spawn_points]] there replaces this
+# list). Characters without a home join at the points with join = true; without one they join at the marina.
 [[vitals.spawn_points]]
 name = "spawn.default"
 x = -33.074890

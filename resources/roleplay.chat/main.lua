@@ -54,11 +54,19 @@ local function pose(session)
   return ok and p or nil
 end
 
+-- The instance (an apartment, an activity) a session is in; nil when unknown (no instances.read grant).
+local function instance_of(info)
+  if not info or not info.character_id then return nil end
+  local ok, p = pcall(function() return msix.instances.of({character_id = info.character_id}) end)
+  return ok and type(p) == "table" and p.instance or nil
+end
+
 -- Sessions that hear a line from `session` on a channel with this range.
 local function listeners(session, range)
   local out = {}
   local origin = range > 0 and pose(session) or nil
   if range > 0 and not origin then return {session} end -- not in the world yet: only the speaker sees it
+  local mine = range > 0 and instance_of(session_info(session)) or nil
   for _, s in ipairs(msix.session.list() or {}) do
     if s.state == "active" then
       if range <= 0 or s.session == session then
@@ -67,7 +75,11 @@ local function listeners(session, range)
         local p = pose(s.session)
         if p then
           local dx, dy, dz = p.x - origin.x, p.y - origin.y, p.z - origin.z
-          if dx * dx + dy * dy + dz * dz <= range * range then out[#out + 1] = s.session end
+          if dx * dx + dy * dy + dz * dz <= range * range then
+            -- Two flats with the same inside stand at the same coordinates: neighbours do not hear each other.
+            local theirs = mine ~= nil and instance_of(s) or nil
+            if theirs == nil or theirs == mine then out[#out + 1] = s.session end
+          end
         end
       end
     end
@@ -77,6 +89,21 @@ end
 
 local function format(template, name, text)
   return (template:gsub("{name}", function() return name end):gsub("{text}", function() return text end))
+end
+
+-- Games older than 0.2.46 show "<from>: <text>", so the name must be in only one of the two: "{name} whispers: {text}" goes
+-- out as from "Ada whispers", text "psst". Newer games show `line`, the finished line, instead.
+local function split(template, name, text)
+  local n, m = template:find("{name}", 1, true)
+  local t = template:find("{text}", 1, true)
+  if n and t and n < t then
+    local from = format(template:sub(1, t - 1), name, ""):gsub("[%s:]+$", "")
+    return from, format(template:sub(t), name, text)
+  elseif n then  -- the name after the text ("* {text} (({name}))"): the line without it
+    local rest = (template:sub(1, n - 1) .. template:sub(m + 1)):gsub("%(+%)+", ""):gsub("%[%]", "")
+    return name, (format(rest, name, text):gsub("^%s+", ""):gsub("%s+$", ""))
+  end
+  return name, format(template, name, text)
 end
 
 local channels = {}
@@ -94,7 +121,10 @@ for command, channel in pairs(channels) do
     last[session] = now + (cfg.rate_ms or 800)
     local info = session_info(session)
     local name = channel.ooc and (info and info.display_name) or character_name(info) or (info and info.display_name) or "Someone"
-    local data = {from = name, text = format(channel.format or "{name}: {text}", name, text), kind = channel.kind or "local", channel = command}
+    local template = channel.format or "{name}: {text}"
+    local from, said = split(template, name, text)
+    local data = {from = from, text = said, line = format(template, name, text), kind = channel.kind or "local", channel = command,
+                  color = type(channel.color) == "string" and channel.color or nil}
     if channel.ooc then data.role = role_of(session) end
     local heard = listeners(session, channel.range_m or 0)
     for _, s in ipairs(heard) do

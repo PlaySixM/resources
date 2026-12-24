@@ -4,5 +4,5 @@
   "title": "Corner shop",
   "entry": "index.html",
   "permissions": ["app.call:example.shop.*", "app.events:example.shop.*", "ui.focus"],
-  "sixm": { "kind": "panel", "width": 460, "height": 420, "hotkey": "F7" }
+  "sixm": { "kind": "panel", "width": 460, "height": 420, "hotkey": "F3" }
 }

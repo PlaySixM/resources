@@ -57,6 +57,35 @@ end
 -- resource owns the chat line (roleplay.chat); this one keeps the player list.
 local lobby_chat = (msix.config or {}).lobby_chat ~= false
 
+-- How the chat looks (1.5, config.toml): a finished line, colours, and where it stands. The client checks every word
+-- again; games older than 0.2.46 ignore them.
+local look = msix.config or {}
+local COLORS = {white = true, grey = true, yellow = true, blue = true, red = true, green = true, orange = true, pink = true,
+                purple = true, cyan = true}
+local function color(v, what)
+  if v == nil or v == "" then return nil end
+  if COLORS[v] then return v end
+  msix.log.warn("chat: " .. what .. " is not a colour: " .. tostring(v))
+end
+local text_color, name_color, role_colors = color(look.text_color, "text_color"), color(look.name_color, "name_color"), {}
+for role, v in pairs(type(look.role_colors) == "table" and look.role_colors or {}) do
+  role_colors[role] = color(v, "role_colors." .. tostring(role))
+end
+local format = type(look.format) == "string" and look.format ~= "" and look.format or nil
+if format and not format:find("{text}", 1, true) then
+  msix.log.warn("chat: format has no {text} and is not used")
+  format = nil
+end
+local function line_for(from, text)
+  if not format then return nil end
+  return utf8_cut((format:gsub("{(%a+)}", {name = from, text = text})), 180, 600)
+end
+local function style(session)
+  pcall(msix.ui.send, {session = session, name = "online.chat.style",
+    data = {place = look.place or "bottom-left", show_s = tonumber(look.show_s) or 10}})
+end
+if msix.on then msix.on("session.character_activated", function(e) if e and e.session then style(e.session) end end) end
+
 -- Recent lobby chat (1.4): the last RECENT messages, sent once to each player whose character starts playing, marked
 -- earlier = true, so someone who joins sees what was just said (the client shows them and does not log them). Lobby
 -- messages only: everyone on the server saw them already; command replies and ranged roleplay lines are never kept.
@@ -73,7 +102,8 @@ if lobby_chat and msix.on then
     greeted[session] = true
     for _, line in ipairs(recent) do
       pcall(msix.ui.send, {session = session, name = "online.chat",
-        data = {from = line.from, text = line.text, role = line.role, earlier = true}})
+        data = {from = line.from, text = line.text, role = line.role, line = line.line, color = line.color,
+                name_color = line.name_color, earlier = true}})
     end
   end)
   msix.on("session.closed", function(e) if e and e.session then greeted[e.session] = nil end end)
@@ -88,9 +118,11 @@ if lobby_chat then msix.commands.register("chat", "chat <session> <text...>: say
   if (last[session] or 0) > now then error("too-fast: one message a second", 0) end
   last[session] = now + 1000
   local from, role = name_of(session), role_of(session)
-  remember({from = from, text = text, role = role})
+  local said = {from = from, text = text, role = role, line = line_for(from, text), color = text_color,
+                name_color = role_colors[role] or name_color}
+  remember(said)
   for _, s in ipairs(active()) do
-    pcall(msix.ui.send, {session = s.session, name = "online.chat", data = {from = from, text = text, role = role}})
+    pcall(msix.ui.send, {session = s.session, name = "online.chat", data = said})
     pcall(msix.ui.send, {session = s.session, name = "online.notify", data = {text = utf8_cut(from .. ": " .. text, 120, 480)}})
   end
   return "sent"

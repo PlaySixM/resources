@@ -24,6 +24,15 @@ for _, r in ipairs(cfg.staff_roles or {"owner", "admin"}) do staff[r] = true end
 
 local duty = {} -- character_id -> session, while on duty
 
+-- A shift outlives a server restart or a reload of this resource: the store keeps "duty:<character_id>" for as long as
+-- the player had to come back (duty_resume_s, 0 turns it off). Leaving the server by yourself still ends the shift.
+local resume_s = math.max(0, math.floor(cfg.duty_resume_s or 1800))
+local pay_s = cfg.pay_interval_s or 600
+local function remember(character_id, on)
+  if on and resume_s > 0 then msix.store.set("duty:" .. character_id, true, {ttl_s = math.ceil(pay_s) + resume_s})
+  else msix.store.delete("duty:" .. character_id) end
+end
+
 local function core(name, ...) return msix.resources.call("roleplay.core", name, ...) end
 local function character(session)
   local id = core("character_of", session)
@@ -58,6 +67,7 @@ local function set_job(target, job, grade)
   else
     msix.store.delete("job:" .. target.character_id)
   end
+  remember(target.character_id, false)
   if duty[target.character_id] then
     duty[target.character_id] = nil
     msix.emit("roleplay.jobs.duty", {character_id = target.character_id, session = target.session, job = job, on_duty = false})
@@ -95,6 +105,7 @@ msix.commands.register("duty", "duty: go on or off duty", function(args)
   if not j then return "You have no job" end
   local on = duty[id] == nil
   duty[id] = on and args[1] or nil
+  remember(id, on)
   msix.emit("roleplay.jobs.duty", {character_id = id, session = args[1], job = j.job, on_duty = on})
   return on and ("On duty: " .. j.label .. ", " .. j.grade_name) or "Off duty"
 end)
@@ -141,8 +152,9 @@ msix.commands.register("fire", "fire <player>", function(args)
 end)
 
 -- Salaries: every pay_interval_s, to everyone on duty; a request key per payment.
-msix.timer.every((cfg.pay_interval_s or 600) * 1000, function()
+msix.timer.every(pay_s * 1000, function()
   for id, session in pairs(duty) do
+    remember(id, true)
     local j = job_of(id)
     local salary = j and jobs[j.job].grades[j.grade].salary or 0
     if salary > 0 then
@@ -158,11 +170,28 @@ end)
 local function leave(e)
   if e.character_id and duty[e.character_id] then
     duty[e.character_id] = nil
+    if e.reason ~= "server shutting down" then remember(e.character_id, false) end
     msix.emit("roleplay.jobs.duty", {character_id = e.character_id, session = e.session, on_duty = false})
   end
 end
 msix.on("session.character_deactivated", leave)
 msix.on("session.suspended", leave)
+
+-- Back after a restart: on duty again, without /duty.
+local function resume(session, character_id)
+  if not character_id or duty[character_id] or not msix.store.get("duty:" .. character_id) then return end
+  local j = job_of(character_id)
+  if not j then return remember(character_id, false) end
+  duty[character_id] = session
+  remember(character_id, true)
+  msix.emit("roleplay.jobs.duty", {character_id = character_id, session = session, job = j.job, on_duty = true})
+  notify(session, "Still on duty: " .. j.label .. ", " .. j.grade_name)
+end
+msix.on("session.character_activated", function(e) resume(e.session, e.character_id) end)
+local listed, players = pcall(msix.session.list)  -- a reload of this resource with players on the server
+for _, p in ipairs(listed and players or {}) do
+  if p.state == "active" then resume(p.session, p.character_id) end
+end
 
 msix.exports.define("job_of", job_of)
 msix.exports.define("on_duty", function(job)

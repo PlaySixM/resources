@@ -547,7 +547,8 @@ test("the start blips and the F8 page (ui-list, ui-start, ui-ready)", function(s
   local A = setup(s)
   login(s, A, "s1", 1000, 0, 0)
   local layer = last(sent(s, "s1", "online.blips"))
-  test.eq({layer.layer, #layer.blips, layer.blips[1].kind}, {"missions", 2, "mission"})
+  -- Only the starts near the player (start_blip_m, 150 m): the sweep here, not the hold 1 km away.
+  test.eq({layer.layer, #layer.blips, layer.blips[1].kind, layer.blips[1].id}, {"missions", 1, "mission", "sweep"})
   local page = s:command("mission", {"s1", "ui-list"})
   test.eq(#page.missions, 2)
   test.eq({page.missions[1].id, page.missions[1].state, page.missions[1].reward, page.missions[1].max_players},
@@ -559,6 +560,27 @@ test("the start blips and the F8 page (ui-list, ui-start, ui-ready)", function(s
   page = s:command("mission", {"s1", "ui-ready"})
   test.eq(page.text, "Ready (1/1)")
   test.eq(page.current.state, "starting")
+end)
+
+test("mission start blips only near a start", function(s)
+  local A = setup(s)
+  login(s, A, "s1", 1500, 0, 0)  -- halfway: 500 m from both starts
+  local first = sent(s, "s1", "online.blips")
+  test.eq({#first, last(first).layer, shown(last(first))}, {1, "missions", 0}, "none far from every start")
+  s:advance(1000)
+  test.eq(#sent(s, "s1", "online.blips"), 1, "nothing resent while nothing changes")
+  walk(s, A, "s1", 1880, 0, 40)
+  local layer = last(sent(s, "s1", "online.blips"))
+  test.eq({shown(layer), layer.blips[1].id}, {1, "hold"}, "the hold's start once within 150 m")
+  walk(s, A, "s1", 1700, 0, 40)
+  test.eq(shown(last(sent(s, "s1", "online.blips"))), 0, "gone again beyond 150 m")
+end)
+
+test("start_blip_m = 0: no mission start blips at all", function(s)
+  local A = setup(s, nil, {start_blip_m = 0})
+  login(s, A, "s1", 1000, 0, 0)
+  s:advance(1000)
+  for _, layer in ipairs(sent(s, "s1", "online.blips")) do test.eq(shown(layer), 0) end
 end)
 
 test("disconnecting mid-mission leaves it; the others carry on", function(s)
