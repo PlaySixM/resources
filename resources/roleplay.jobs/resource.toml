@@ -1,7 +1,7 @@
 [resource]
 id = "roleplay.jobs"
 name = "Roleplay jobs"
-version = "1.0.0"
+version = "1.1.0"
 description = "Jobs with grades for the roleplay mode: /job, /jobs, /duty, salaries while on duty, and /hire, /fire, /promote for a job's bosses and server staff."
 authors = ["SixM"]
 scripts = ["main.lua"]

@@ -1,0 +1,18 @@
+# Where the person stands: the same place as the NPC in gameplay.toml.
+site = "example.guide"
+x = -30.0
+y = 45.0
+z = 2.8
+reach_m = 3
+name = "Guide"
+
+# What they can tell you. Up to 4. The first one is on the E key.
+[[topics]]
+id = "work"
+label = "Find work"
+says = "Type /job-start for a courier run."
+
+[[topics]]
+id = "rules"
+label = "Ask about the rules"
+says = "Be nice, and no shooting at the marina."

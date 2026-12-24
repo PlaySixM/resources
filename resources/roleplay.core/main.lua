@@ -74,6 +74,14 @@ local function notify(session, text) pcall(msix.players.notify, {session = sessi
 -- Starting money, once per character (the flag lives in this resource's character data).
 msix.on("session.character_activated", function(e)
   if msix.characters.data.get({character_id = e.character_id, key = "started"}) then return end
+  -- A server that ran another mode before has characters with money and no "started" mark (starting_money_with_balance).
+  if cfg.starting_money_with_balance == false then
+    local m = money(e.character_id)
+    if m.cash ~= 0 or m.bank ~= 0 then
+      msix.characters.data.set({character_id = e.character_id, key = "started", value = true})
+      return
+    end
+  end
   for kind, amount in pairs({cash = cfg.starting_cash or 0, bank = cfg.starting_bank or 0}) do
     if amount > 0 then
       msix.economy.grant({character_id = e.character_id, currency = currency, amount = amount, kind = kind,
@@ -83,12 +91,20 @@ msix.on("session.character_activated", function(e)
   msix.characters.data.set({character_id = e.character_id, key = "started", value = true})
 end)
 
-msix.commands.register("money", "money: your cash and bank", function(args)
+-- A command another resource already has (online.bank's /money) stays its own: this resource works without it.
+local function command(name, help, run)
+  local ok, err = pcall(msix.commands.register, name, help, run)
+  if ok then return end
+  if not tostring(err):find("already registered", 1, true) then error(err, 0) end
+  msix.log.warn("/" .. name .. " is another resource's here, so roleplay.core does not add it: " .. tostring(err))
+end
+
+command("money", "money: your cash and bank", function(args)
   local m = money(character(args[1]))
   return "Cash " .. dollars(m.cash) .. ", bank " .. dollars(m.bank)
 end)
 
-msix.commands.register("pay", "pay <player> <amount>: a bank transfer", function(args)
+command("pay", "pay <player> <amount>: a bank transfer", function(args)
   local from = character(args[1])
   -- The amount is the last word; the player is everything between ("/pay Bo Diddley 12.50").
   local who = #args >= 3 and table.concat(args, " ", 2, #args - 1) or ""
@@ -111,10 +127,10 @@ msix.commands.register("pay", "pay <player> <amount>: a bank transfer", function
 end)
 
 for _, spec in ipairs({{"deposit", "deposit", "Deposited"}, {"withdraw", "withdraw", "Withdrew"}}) do
-  local command, fn, verb = spec[1], spec[2], spec[3]
-  msix.commands.register(command, command .. " <amount>: between your cash and your bank", function(args)
+  local word, fn, verb = spec[1], spec[2], spec[3]
+  command(word, word .. " <amount>: between your cash and your bank", function(args)
     local id, amount = character(args[1]), cents(args[2])
-    if not amount then return "Usage: /" .. command .. " <amount>" end
+    if not amount then return "Usage: /" .. word .. " <amount>" end
     local ok, err = pcall(msix.economy[fn], {character_id = id, currency = currency, amount = amount})
     if not ok then
       if tostring(err):find("insufficient-funds", 1, true) then return "Not enough money" end
@@ -124,13 +140,13 @@ for _, spec in ipairs({{"deposit", "deposit", "Deposited"}, {"withdraw", "withdr
   end)
 end
 
-msix.commands.register("id", "id: your id and character", function(args)
+command("id", "id: your id and character", function(args)
   local id = character_of(args[1])
   return "Your id is " .. args[1] .. (id and (", playing " .. name_of(id)) or "")
 end)
 
 -- The item hook: /use raises roleplay.item.use; resources that know the item act and consume it.
-msix.commands.register("use", "use <item>: use an item from your inventory", function(args)
+command("use", "use <item>: use an item from your inventory", function(args)
   local id = character(args[1])
   local wanted = args[2]
   if not wanted then return "Usage: /use <item>" end

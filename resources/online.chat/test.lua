@@ -373,3 +373,29 @@ test("chat in any language: cut by characters, never inside one", function(s)
   s:command("chat", {"s1", "ok\xE3\x81"})
   test.eq(last(s, "online.chat").data.text, "ok", "a broken trailing byte sequence is dropped")
 end)
+
+-- ---- how the chat looks (1.5) ----
+test("the chat's look: SixM's own by default, the server's format, colours and place when it sets them", function(s)
+  server(s)
+  s:command("chat", {"s1", "hello"})
+  local plain = last(s, "online.chat", "s2").data
+  test.eq({plain.from, plain.text, plain.line, plain.color, plain.name_color}, {"Ana", "hello"})
+  s:emit("session.character_activated", {session = "s1", character_id = "cs1"})
+  test.eq(last(s, "online.chat.style", "s1").data, {place = "bottom-left", show_s = 10})
+end)
+
+test("a format, colours by role and a place; a wrong colour is named in the log and left out", function(s)
+  server(s, {config = {format = "[Lobby] {name}: {text}", text_color = "white", name_color = "mauve",
+                       role_colors = {moderator = "green"}, place = "top-left", show_s = 20}})
+  s:command("chat", {"s1", "100% {name} %1"})
+  local a = last(s, "online.chat", "s3").data
+  test.eq({a.line, a.text, a.color, a.name_color or ""}, {"[Lobby] Ana: 100% {name} %1", "100% {name} %1", "white", ""},
+          "what a player types is never a pattern or a placeholder")
+  s:command("chat", {"s2", "hi"})
+  test.eq(last(s, "online.chat", "s3").data.name_color, "green")
+  s:emit("session.character_activated", {session = "s1", character_id = "cs1"})
+  test.eq(last(s, "online.chat.style", "s1").data, {place = "top-left", show_s = 20})
+  local early = s:messages({name = "online.chat", to = "s1"})
+  test.eq(early[#early].data.earlier, true)
+  test.eq(early[#early].data.line, "[Lobby] Bo: hi", "the recent lines keep their look")
+end)

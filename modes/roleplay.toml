@@ -39,12 +39,12 @@ no_session = ["apartments"]
 "online.chat" = ["sessions.read", "sixm.ui.send", "sixm.players.status", "commands.register", "world.read", "instances.read",
                  "vehicles.read", "sixm.players.spectate", "timers", "characters.data"]
 "roleplay.core" = ["sessions.read", "characters.read", "characters.data", "economy.read", "economy.transfer", "economy.admin", "inventory.read", "inventory.manage", "players.notify", "commands.register"]
-"roleplay.chat" = ["sessions.read", "characters.read", "world.read", "sixm.ui.send", "sixm.players.status", "commands.register"]
+"roleplay.chat" = ["sessions.read", "characters.read", "world.read", "instances.read", "sixm.ui.send", "sixm.players.status", "commands.register"]
 "roleplay.jobs" = ["sessions.read", "characters.data", "economy.admin", "sixm.players.status", "sixm.players.permissions", "players.notify", "store", "commands.register"]
 
 # Players choose a character after joining (the character page); a new account gets one first.
 [resource_config."gameplay.characters"]
-auto_create = true
+auto_create = false
 auto_select = false
 
 # roleplay.chat owns the chat line; online.chat keeps the player list.
@@ -72,8 +72,8 @@ runtime_respawn = true
 respawn_health = 0
 respawn_clears_armor = true
 
-# Where characters appear: replace with your own in gameplay.toml ([[vitals.spawn_points]] there
-# replaces this list).
+# Where characters respawn: replace with your own in gameplay.toml ([[vitals.spawn_points]] there replaces this
+# list). Characters without a home join at the points with join = true; without one they join at the marina.
 [[vitals.spawn_points]]
 name = "spawn.default"
 x = -33.074890

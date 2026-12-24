@@ -791,9 +791,16 @@ function Server:http_flush()
 end
 
 -- A host event (any name, including player.* and resource.*), then everything scripts emitted.
-function Server:emit(event, payload)
+-- With `source`, the event comes from that other resource instead (info.source), as its msix.emit would send it.
+function Server:emit(event, payload, source)
   self:start()
-  self.queue[#self.queue + 1] = {name = event, payload = copy(payload), source = "host"}
+  if source then
+    if not valid_event(event) then error("invalid event name '" .. tostring(event) .. "'", 2) end
+    for _, p in ipairs(reserved_event_prefixes) do
+      if starts(event, p) then error("events starting with '" .. p .. "' come only from the server", 2) end
+    end
+  end
+  self.queue[#self.queue + 1] = {name = event, payload = copy(payload), source = source or "host"}
   self:_deliver()
 end
 

@@ -3,7 +3,17 @@
 
 lobby_chat = true            # false: another resource owns the chat line (roleplay.chat); the player list stays
 
-# Player actions: F8 > Online > Players > a player (PlaySixM/docs: developers/sixm-online.md, "Player actions"). The server's own positions,
+# How the chat looks. Games older than 0.2.46 ignore all of it and show "name: text" in SixM's own colours.
+# Colours: white, grey, yellow, blue, red, green, orange, pink, purple, cyan. "" keeps SixM's.
+format = ""                  # "" is SixM's own line. Yours: "[Lobby] {name}: {text}", drawn in one colour (text_color)
+name_color = ""              # the sender's name (SixM's: blue)
+text_color = ""              # the message (SixM's: white)
+place = "bottom-left"        # bottom-left (over the minimap), top-left, right (the middle of the right edge), top-right
+show_s = 10                  # seconds a line stays while the chat is closed (3-60)
+# A colour for the names of your team, by operator role: owner, admin, developer, moderator, viewer.
+role_colors = {}
+
+# Player actions: F8 > Online > Players > a player (PlaySixM/docs: developers/sixm-online.md). The server's own positions,
 # so they work at any distance. Never during a race, mission, minigolf or pool game.
 locate_players = true        # Set Waypoint, Waypoint to Nearest Player (and online.players.locate)
 teleport_to_players = true   # Teleport to Player

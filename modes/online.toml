@@ -6,8 +6,14 @@ name = "online"
 description = "SixM Online: freeroam with activities, races, co-op missions, minigolf, pool, sessions, homes, a personal vehicle, a character creator, emotes and name tags, and progression"
 extends = "freeroam"
 
+[gameplay]
+# A rejoin after a crash or a dropped connection replaces the old connection (a valid token
+# first) instead of being refused while the old one waits out its 60 s of silence.
+duplicate_login = "replace"
+
 [resources]
-"start+" = ["online.progression", "online.activities", "online.races", "online.missions", "online.sessions", "online.homes", "online.garage", "online.creator", "online.social", "online.minigolf", "online.pool", "online.property", "online.furniture", "online.bank", "online.street", "online.jobs.taxi", "online.robberies"]
+"start+" = ["online.progression", "online.activities", "online.races", "online.missions", "online.sessions", "online.homes", "online.garage", "online.creator", "online.social", "online.minigolf", "online.pool", "online.property", "online.furniture", "online.bank", "online.street", "online.jobs.taxi", "online.robberies", "online.dealer",
+          "online.jobs.courier", "online.business", "online.city", "online.underworld", "online.messages", "online.texts"]
 
 [player_commands]
 "allowed+" = ["online-profile", "activities", "activity-join", "activity-leave", "activity-invite", "race", "mission",
@@ -36,9 +42,15 @@ extends = "freeroam"
               "streetrace",
               # The taxi job (online.jobs.taxi): fares in your own car.
               "taxi",
+              # Street business (online.underworld): /deal opens the page or makes a deal; the caller's own only.
+              "deal",
+              # The courier job and the city page (online.jobs.courier, online.city).
+              "courier", "city",
               # Shared robberies (online.robberies, off by default): /rob status, leave, here; rob-site is the game
               # module's robbery-site report.
-              "rob", "rob-site"]
+              "rob", "rob-site",
+              # Texts from the server with replies (online.messages): chat /texts opens the page, /texts 1 answers.
+              "texts"]
 
 [grants]
 "online.progression" = ["sessions.read", "characters.read", "characters.manage", "characters.data", "economy.read", "sixm.ui.send", "sixm.online.policy", "commands.register"]
@@ -50,12 +62,22 @@ extends = "freeroam"
 "online.pool" = ["sessions.read", "instances.read", "world.read", "store", "sixm.ui.send", "commands.register", "ui.methods", "timers"]
 "online.street" = ["sessions.read", "instances.read", "world.read", "vehicles.read", "store", "sixm.ui.send", "commands.register", "timers"]
 "online.jobs.taxi" = ["sessions.read", "instances.read", "world.read", "vehicles.read", "store", "sixm.ui.send", "commands.register", "timers"]
+# Property and legal money: the courier job (online.activities pays), businesses (economy.admin: price and safe),
+# the city page (economy.transfer: the bank and money sent; economy.admin: the day's goals). online.progression's
+# currency_resources lists the last two.
+"online.jobs.courier" = ["sessions.read", "instances.read", "world.read", "vehicles.read", "store", "sixm.ui.send", "commands.register", "timers"]
+"online.business" = ["economy.read", "economy.admin", "sessions.read", "world.read", "vehicles.read", "store", "sixm.ui.send", "timers"]
+"online.city" = ["economy.read", "economy.transfer", "economy.admin", "sessions.read", "store", "sixm.ui.send", "ui.methods", "commands.register", "timers"]
 "online.sessions" = ["sessions.read", "instances.read", "instances.manage", "sixm.ui.send", "commands.register", "timers"]
 # Shared robberies (online.robberies): the crew's shares through economy.admin (online.progression's
 # currency_resources and grant_sources list it); the bank and player cooldowns and daily caps in the store; sixm.npcs
 # for a place's shared clerks (hands up, cower) and sixm.wanted for the stars of everyone inside (msix.combat.raise_wanted).
 # Off until its config.toml has enabled = true and real place coordinates.
-"online.robberies" = ["economy.read", "economy.admin", "sessions.read", "instances.read", "world.read", "vehicles.read", "store", "sixm.ui.send", "commands.register", "timers", "sixm.npcs", "sixm.wanted", "sixm.players.status", "sixm.cash.claim", "sixm.players.wallet"]
+"online.robberies" = ["economy.read", "economy.admin", "sessions.read", "instances.read", "world.read", "vehicles.read", "store", "sixm.ui.send", "commands.register", "timers", "sixm.npcs", "sixm.wanted", "sixm.players.status", "sixm.cash.claim", "sixm.players.wallet", "sixm.robbery_world", "vitals.read"]
+# Street business (online.underworld): economy.admin pays deals and takes the supplier's price (online.progression's
+# currency_resources lists it); sixm.npcs for dealers, the people in the street and shared street cars; sixm.wanted for
+# a reported deal.
+"online.underworld" = ["economy.read", "economy.admin", "sessions.read", "instances.read", "world.read", "vehicles.read", "vitals.read", "store", "sixm.ui.send", "sixm.npcs", "sixm.wanted", "ui.methods", "ui.events", "commands.register", "timers"]
 "online.homes" = ["world.read", "timers", "sessions.read", "characters.data", "sixm.online.spawn", "sixm.ui.send", "commands.register", "ui.methods", "instances.read", "instances.manage", "store"]
 "online.garage" = ["vehicles.read", "vehicles.manage", "vehicles.admin", "world.read", "instances.read", "sessions.read", "sixm.ui.send", "commands.register", "ui.methods", "timers"]
 # Homes for sale: economy.admin takes the price from the buyer's cash and pays a sale back (online.progression's
@@ -66,6 +88,14 @@ extends = "freeroam"
 # Furniture: a layout per home in the store; economy.admin for optional piece prices (free in the first version;
 # online.progression's currency_resources lists it).
 "online.furniture" = ["economy.read", "economy.admin", "sessions.read", "store", "sixm.ui.send", "ui.methods", "ui.events", "commands.register"]
+# Military vehicles dealer (online.dealer, the phone's SixM app; off until its config.toml has enabled = true):
+# economy.admin takes the price from cash then bank (online.progression's currency_resources lists it); the car joins
+# the online.garage garage through its grant export.
+"online.dealer" = ["economy.read", "economy.admin", "vehicles.read", "sessions.read", "store", "sixm.ui.send", "ui.methods", "ui.events", "commands.register"]
+# Texts from the server (online.messages): what other resources send a player, with up to three replies.
+"online.messages" = ["sessions.read", "store", "sixm.ui.send", "ui.methods", "ui.events", "commands.register"]
+# The words SixM draws in the game, in the language of [resource_config."online.texts"] (none set: English).
+"online.texts" = ["sixm.ui.send"]
 "online.creator" = ["sessions.read", "characters.data", "world.read", "sixm.ui.send", "sixm.looks", "commands.register", "ui.methods", "timers"]
 "online.social" = ["world.read", "sessions.read", "vehicles.read", "instances.read", "sixm.ui.send", "commands.register", "ui.methods", "timers"]
 "online.minigolf" = ["instances.read", "world.read", "sessions.read", "characters.data", "store", "sixm.ui.send", "commands.register", "ui.methods", "timers"]
@@ -83,10 +113,106 @@ game_wallet_cap = 1000000000
 
 [combat]
 respawn_home_first = true
+# On for SixM Online only (off by default): car damage between players, and people on the street who report crimes.
+vehicle_hits = true
+witness_reports = true
+
+# The shared world: the server decides the people, traffic and
+# parked cars around every player, the nearest player's game runs each and everyone sees the same;
+# the server's police come for wanted players; NPC fights, robbery clerks and crime witnesses are shared.
+# [population] enabled = false turns it off.
+[population]
+enabled = true
+# 24 city models (12 men, 12 women; the character creator's outfits each) for variety.
+models = ["2D0764B63AE0CB7E", "2A183FEB65E84A8C", "1DAA0FB76A94FC2C", "6F4A92E77592F563", "DA38B803052ADE88", "09BA59DF13C72376", "2BCA866CE8670F3E", "A2BA3CCB97F41210",
+          "F1B508C8730603AF", "E3A0F6A3A5986648", "F404154F7CFDECAE", "68C7E4E2F56CE1FC", "4554DD7544D4916D", "37E46824DE0001A9", "13BB5F7616899F6D", "4E46D678EEEE7C6B",
+          "3E2B31C15C7BD04D", "462CA4008CE9CB29", "9A3A5AAAEE35D3E4", "8C3E134C5C6799EE", "71458D0B04B43BE6", "05FE32FB3876D61D", "359C45C3DC9C9E9C", "57E4F75D5A2B348A"]
+classes = ["pedestrians", "traffic", "parked"]
+peds_per_area = 28         # A game shows 32 NPC people, police included. 28 leaves room for
+                           # a wanted player's first officers (1-2 stars: 2-4) and a clerk; at 4 stars (8 officers) its farthest
+                           # pedestrians make way. Every player is sent 32 at most.
+spawn_min_m = 25
+spawn_max_m = 70           # people appear nearer, so the street fills
+owner_radius_m = 200
+despawn_after_s = 10
+cars_per_area = 20
+parked_per_area = 12
+car_spawn_min_m = 60
+car_spawn_max_m = 180
+cruise_min_mps = 9
+cruise_max_mps = 15
+driving_style = 786603
+car_despawn_after_s = 10
+in_place_handover = true
+robbery_clerks = true
+
+[population.police]
+enabled = true
+ped_models = ["s_m_x_vc_policedispatch_00", "s_f_x_vc_policedispatch_00", "s_m_x_vb_policeambient_00", "s_f_x_vb_policeambient_00"]
+units_per_star = 1
+max_units = 4
+peds_per_unit = 2
+spawn_min_m = 70
+spawn_max_m = 160
+spawn_every_s = 2
+arrest = true
+arrest_radius_m = 3
+arrest_hold_s = 3
+native_dispatch_off = true
+
+[population.combat]
+enabled = true
+engage_range_m = 120
+hold_s = 10
+body_stay_s = 60
+max_bodies = 24
 
 # 0.2.42: vehicle races are offered too (measured from the racer's car); false leaves only the on-foot trials.
 [resource_config."online.races"]
 vehicles_enabled = true
 
+# 0.2.43 shared robbery world state: what the robbing player's game does to a robbery
+# place (cases smashed, loot taken, vault doors opened, charges planted and set off) is shown the same in every player's
+# game near it, checked by the server, late joiners included; online.robberies puts a place back when its cooldown ends.
+# The fixture models are built in (the game's own); [[robbery_world.fixtures]] adds or overrides one
+# {kind, model, after?, reach_m?}, [[robbery_world.anims]] a clip per action {action, dict, clip, ms?}.
+[robbery_world]
+enabled = true
+# The till: the game's own register clip, when the robber's game played
+# none the module recognised.
+[[robbery_world.anims]]
+action = "open"
+dict = "gameplay@interaction_prop@ambient@register@open@mid@unarmed@front@rh"
+clip = "rf_enter"
+ms = 1500
+
 [listing]
 mode = "online"
+
+# The game's own clock rate and density, and the
+# server's weather cycle.
+[world]
+time_scale = 12.0
+
+[world.density]
+traffic = 1.0
+pedestrians = 1.0
+
+[world.capabilities]
+weathers = ["clear", "sunny", "highpressure", "scattered_clouds", "clouds", "mixed", "haze", "misty",
+            "overcast_light", "overcast", "drizzle", "shower", "rain", "heavyrain", "thunder", "thunder_storm", "fog",
+            "snow_clear", "snow_cloudy", "snow_light", "snow", "snow_heavy", "blizzard"]
+
+[world.dynamic_weather]
+enabled = true
+min_minutes = 10
+max_minutes = 20
+transition_s = 90
+step = 1
+types = [{name = "clear", weight = 25, level = 0}, {name = "sunny", weight = 20, level = 0},
+         {name = "highpressure", weight = 15, level = 0}, {name = "scattered_clouds", weight = 15, level = 1},
+         {name = "clouds", weight = 12, level = 1}, {name = "mixed", weight = 8, level = 1},
+         {name = "haze", weight = 5, level = 1}, {name = "overcast_light", weight = 8, level = 2},
+         {name = "overcast", weight = 7, level = 2}, {name = "drizzle", weight = 5, level = 2},
+         {name = "shower", weight = 7, level = 3}, {name = "rain", weight = 8, level = 3},
+         {name = "heavyrain", weight = 5, level = 3}, {name = "thunder_storm", weight = 8, level = 4}]

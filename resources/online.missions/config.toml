@@ -5,6 +5,7 @@ tick_ms = 250              # how often poses are read and objectives checked
 lobby_ms = 60000           # longest a lobby waits; it starts at once when everyone in it is ready
 countdown_s = 3
 start_join = true          # walking into a mission's start area joins that mission's open lobby (never creates one)
+start_blip_m = 150         # a mission start's blip shows only within this many metres of it (0: none)
 max_runs = 6               # missions in a lobby or running at once on this server (each mission also has max_runs)
 max_players_cap = 8        # no mission may allow more players than this (server-side cost)
 active_radius_m = 50.0     # taking part (needed for a reward and to count in the team): once this close to a

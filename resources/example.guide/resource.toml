@@ -1,0 +1,7 @@
+[resource]
+id = "example.guide"
+version = "1.0.0"
+name = "A person you can talk to"
+scripts = ["main.lua"]
+config = "config.toml"
+permissions = ["commands.register", "sessions.read", "world.read", "players.notify", "sixm.npcs", "sixm.interact"]

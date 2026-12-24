@@ -38,6 +38,7 @@ owners = []                         # your SixM account id ("sxm_...") makes you
 # y = -340.0
 # z = 12.0
 # heading = 90.0
+# join = true                                   # players without a home join here, not at the marina
 #
 # [client.nametags]
 # show = "all"

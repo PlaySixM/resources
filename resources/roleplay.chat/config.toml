@@ -3,6 +3,9 @@
 # character name, {text} what they typed. "chat" is the plain chat line. A channel's command must
 # also be in [player_commands] allowed.
 #
+# color = "purple" on a channel colours its lines (white, grey, yellow, blue, red, green, orange, pink, purple, cyan;
+# games older than 0.2.46 show them white). Where the chat stands on screen: online.chat's place.
+#
 # In gameplay.toml, extra_channels adds channels and keeps these; channels replaces them all:
 #   [resource_config."roleplay.chat".extra_channels.radio]
 #   range_m = 0
@@ -19,11 +22,13 @@ kind = "local"
 range_m = 20
 format = "* {name} {text}"
 kind = "me"
+color = "purple"
 
 [channels.do]
 range_m = 20
 format = "* {text} (({name}))"
 kind = "do"
+color = "purple"
 
 [channels.ooc]
 range_m = 0
@@ -35,6 +40,7 @@ ooc = true             # out of character: shows the account name and operator r
 range_m = 20
 format = "[LOOC] {name}: {text}"
 kind = "ooc"
+color = "grey"
 ooc = true
 
 [channels.whisper]

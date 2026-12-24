@@ -227,12 +227,24 @@ local function objective(member, text, at)
 end
 local function blips(session, list) send(session, "online.blips", {layer = "mission", blips = blip_list(list)}) end
 
-local function start_blips(session)
-  local list = {}
-  for _, id in ipairs(order) do
-    local m = missions[id]
-    list[#list + 1] = {id = id, kind = "mission", x = m.start.x, y = m.start.y, z = m.start.z}
+-- A start's blip shows only within start_blip_m of it (0: none). Walking into the start says how to start it.
+local start_blip_m = math.max(0, tonumber(cfg.start_blip_m) or 150)
+local blips_shown = {}           -- session -> the start ids last sent ("a,b")
+local function start_blips(session, p)
+  local list, ids = {}, {}
+  if start_blip_m > 0 and p then
+    for _, id in ipairs(order) do
+      local m = missions[id]
+      local dx, dy = p.x - m.start.x, p.y - m.start.y
+      if dx * dx + dy * dy <= start_blip_m * start_blip_m then
+        list[#list + 1] = {id = id, kind = "mission", x = m.start.x, y = m.start.y, z = m.start.z}
+        ids[#ids + 1] = id
+      end
+    end
   end
+  local key = table.concat(ids, ",")
+  if blips_shown[session] == key then return end
+  blips_shown[session] = key
   send(session, "online.blips", {layer = "missions", blips = blip_list(list)})
 end
 
@@ -1060,12 +1072,13 @@ msix.timer.every(tick_ms, function()
       step_run(iid, run, t)
     end
   end
-  if cfg.start_join == false or t < next_start_check then return end
+  if t < next_start_check then return end
   next_start_check = t + 500
   for session in pairs(chars) do
     local p = poses[session] or msix.world.player_pose({session = session})
+    start_blips(session, p)
     local now_in
-    if p then
+    if p and cfg.start_join ~= false then
       for _, id in ipairs(order) do
         if within(p, missions[id].start) then now_in = id; break end
       end
@@ -1198,11 +1211,13 @@ msix.on("session.character_activated", function(e)
   local ok, info = pcall(msix.session.get, {session = e.session})
   accounts[e.session] = ok and type(info) == "table" and info.account_id and tostring(info.account_id) or ("character:" .. tostring(e.character_id))
   names[e.session] = ok and type(info) == "table" and info.display_name or tostring(e.character_id)
-  start_blips(e.session)
+  blips_shown[e.session] = nil
+  start_blips(e.session, poses[e.session] or msix.world.player_pose({session = e.session}))
 end)
 local function gone(e)
   if not e.session then return end
   chars[e.session], inside_start[e.session], poses[e.session], in_car[e.session] = nil, nil, nil, nil
+  blips_shown[e.session] = nil
 end
 msix.on("session.character_deactivated", gone)
 msix.on("session.suspended", gone)
