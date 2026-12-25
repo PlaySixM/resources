@@ -1,0 +1,73 @@
+# Settings of powers.freeroam (msix.config). Override any of them in gameplay.toml:
+#   [resource_config."powers.freeroam"]
+#   hero = "skyward"
+hero = "paragon"             # who a new player is; "" = nobody until they pick one
+cooldown_ms = 1000           # between two choices of one player
+costumes = true              # heroes wear their costume; false on a server whose own clothes system sends online.look (online.creator)
+costume = "men"              # the costume before a player picks one: "men", "women" (on the other body the game puts the same costume made for it), "own"
+
+# The heroes on the page, in this order. powers: "flight", "jump", "strength", "heat_vision" (the server's [powers] allow still decides).
+# look: the trail before the player picks one: none, sky, ember, storm. flight_mps 5-80, jump_m 2-60.
+# men, women: the costume, {slot = "item"}. Other clothes come off under it.
+[[heroes]]
+id = "paragon"
+name = "Paragon"
+note = "Flight, strength and heat vision"
+powers = ["flight", "jump", "strength", "heat_vision"]
+look = "sky"
+flight_mps = 45
+jump_m = 15
+# Charcoal suit, yellow visor.
+men = {coveralls = "5A26B48B", gloves = "C38A5104", shoes = "C906E1C8", glasses = "8EAB7A22"}
+women = {coveralls = "D0E4F9F9", gloves = "CE56A329", shoes = "F4F941C2", glasses = "0609C70B"}
+
+[[heroes]]
+id = "skyward"
+name = "Skyward"
+note = "The fastest in the air"
+powers = ["flight", "jump"]
+look = "storm"
+flight_mps = 65
+jump_m = 20
+# Sky-blue flight suit, grey boots, aqua visor.
+men = {coveralls = "0CAF03B6", gloves = "C38A5104", shoes = "0284D4C7", glasses = "B054F163"}
+women = {coveralls = "2016B0DB", gloves = "CE56A329", shoes = "E3231E16", glasses = "AF02F583"}
+
+[[heroes]]
+id = "titan"
+name = "Titan"
+note = "Strength and the highest jump"
+powers = ["jump", "strength"]
+look = "ember"
+flight_mps = 45
+jump_m = 35
+# Dark red suit, black gloves and boots, bare face. (No body armour over it: the game takes the suit off for that.)
+men = {coveralls = "12709313", gloves = "C38A5104", shoes = "C906E1C8"}
+women = {coveralls = "48D7DA4F", gloves = "CE56A329", shoes = "F4F941C2"}
+
+[[heroes]]
+id = "emberline"
+name = "Emberline"
+note = "Flight and heat vision"
+powers = ["flight", "jump", "heat_vision"]
+look = "ember"
+flight_mps = 50
+jump_m = 15
+# Coral suit, black boots, red and black visor.
+men = {coveralls = "92597120", gloves = "C38A5104", shoes = "C906E1C8", glasses = "CFC2D5D6"}
+women = {coveralls = "C2928429", gloves = "CE56A329", shoes = "F4F941C2", glasses = "429C2EAD"}
+
+# What somebody who takes a costume off puts on (a story character has no other clothes to go back to).
+[own_clothes]
+men = {tshirts = "AFEC22C6", trousers = "AEB810C7", shoes = "FD416BDA"}
+women = {tshirts = "36F36229", trousers = "A0EAC6B2", shoes = "54C57C17"}
+
+# Charges: a mark on the map, press E there, first come first served. They appear where players have walked, so always on
+# ground that can be reached; an empty server has none until somebody has walked about.
+[charges]
+enabled = true
+at_once = 3                  # on the map at the same time (0-6)
+every_s = 60                 # a new one this often while there are fewer
+lasts_s = 600                # one nobody takes goes after this
+boost_s = 60                 # how long the hero is faster
+speed = 1.5                  # times the hero's flight speed and jump height (1-3), never above the server's limits

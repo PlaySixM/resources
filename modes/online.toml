@@ -55,13 +55,13 @@ duplicate_login = "replace"
 [grants]
 "online.progression" = ["sessions.read", "characters.read", "characters.manage", "characters.data", "economy.read", "sixm.ui.send", "sixm.online.policy", "commands.register"]
 "online.activities" = ["instances.read", "sessions.read", "economy.read", "economy.admin", "characters.data", "store", "sixm.ui.send", "commands.register", "timers"]
-"online.races" = ["instances.read", "vehicles.read", "world.read", "sessions.read", "sixm.ui.send", "commands.register", "timers", "sixm.interact"]
+"online.races" = ["instances.read", "vehicles.read", "sixm.npcs", "world.read", "sessions.read", "sixm.ui.send", "commands.register", "timers", "sixm.interact"]
 # Co-op missions: store keeps the per-account cooldowns and daily caps; rewards are paid by online.activities.
-"online.missions" = ["instances.read", "vehicles.read", "world.read", "sessions.read", "store", "sixm.ui.send", "commands.register", "timers"]
+"online.missions" = ["instances.read", "vehicles.read", "world.read", "sessions.read", "store", "sixm.ui.send", "commands.register", "timers", "sixm.interact"]
 # Pool: store keeps found tables and the daily caps; online.activities pays the small reward.
 "online.pool" = ["sessions.read", "instances.read", "world.read", "store", "sixm.ui.send", "commands.register", "ui.methods", "timers"]
-"online.street" = ["sessions.read", "instances.read", "world.read", "vehicles.read", "store", "sixm.ui.send", "commands.register", "timers", "sixm.interact"]
-"online.jobs.taxi" = ["sessions.read", "instances.read", "world.read", "vehicles.read", "store", "sixm.ui.send", "commands.register", "timers"]
+"online.street" = ["sessions.read", "instances.read", "world.read", "vehicles.read", "sixm.npcs", "store", "sixm.ui.send", "commands.register", "timers", "sixm.interact"]
+"online.jobs.taxi" = ["sessions.read", "instances.read", "world.read", "vehicles.read", "store", "sixm.ui.send", "commands.register", "timers", "sixm.npcs"]
 # Property and legal money: the courier job (online.activities pays), businesses (economy.admin: price and safe),
 # the city page (economy.transfer: the bank and money sent; economy.admin: the day's goals). online.progression's
 # currency_resources lists the last two.
@@ -87,11 +87,12 @@ duplicate_login = "replace"
 "online.bank" = ["economy.read", "economy.admin", "sessions.read", "sixm.players.status", "sixm.players.permissions", "store", "sixm.ui.send", "commands.register", "ui.methods"]
 # Furniture: a layout per home in the store; economy.admin for optional piece prices (free in the first version;
 # online.progression's currency_resources lists it).
-"online.furniture" = ["economy.read", "economy.admin", "sessions.read", "store", "sixm.ui.send", "ui.methods", "ui.events", "commands.register"]
+"online.furniture" = ["economy.read", "economy.admin", "sessions.read", "store", "sixm.ui.send", "ui.methods", "ui.events", "commands.register", "timers"]
 # Military vehicles dealer (online.dealer, the phone's SixM app; off until its config.toml has enabled = true):
 # economy.admin takes the price from cash then bank (online.progression's currency_resources lists it); the car joins
 # the online.garage garage through its grant export.
-"online.dealer" = ["economy.read", "economy.admin", "vehicles.read", "sessions.read", "store", "sixm.ui.send", "ui.methods", "ui.events", "commands.register"]
+"online.dealer" = ["economy.read", "economy.admin", "vehicles.read", "sessions.read", "store", "sixm.ui.send", "ui.methods", "ui.events", "commands.register", "timers"]
+# then bank (online.progression's currency_resources lists it); /build opens the page, /lot is for staff.
 # Texts from the server (online.messages): what other resources send a player, with up to three replies.
 "online.messages" = ["sessions.read", "store", "sixm.ui.send", "ui.methods", "ui.events", "commands.register"]
 # The words SixM draws in the game, in the language of [resource_config."online.texts"] (none set: English).

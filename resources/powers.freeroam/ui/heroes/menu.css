@@ -1,0 +1,78 @@
+/* The one look of SixM Online's pages (Street, City): a small square menu in the top left, as the game's own interaction
+   menu. The world, the HUD and the minimap stay visible. One file, copied unchanged into each page's folder (a page can
+   read only its own): edit online.underworld/ui/underworld/menu.css, copy it; tests/dev-tools.py compares.
+   Sizes: 1rem = 1.85 % of the window's height (20 px at 1080p, 27 px at 1440p, the same on 21:9). Text never below
+   0.85rem. 24rem wide (a quarter of a 16:9 screen), as high as its content, never into the lower third. */
+/* Bahnschrift with its capitals in the middle of the line: its own metrics put them a tenth of the letter too high in every row
+   and button. A line stays 1.2 high; without the
+   font the next name is used. */
+@font-face { font-family: "SixM Text"; src: local("Bahnschrift"); font-weight: 300 700; font-stretch: 87.5% 100%;
+  ascent-override: 96%; descent-override: 24%; line-gap-override: 0%; }
+:root {
+  --ink: #0d0d0f;
+  --panel: rgba(13, 13, 15, 0.9);
+  --row: rgba(38, 38, 43, 0.9);
+  --line: #34343b;
+  --text: #f4f4f5;
+  --text-2: #b4b4bd;
+  --pink: #ff3d8b;
+  --good: #3fd08f;
+  --bad: #ff5d63;
+  --sun: #ffb444;
+}
+* { box-sizing: border-box; line-height: round(1.2em, 1px); }  /* whole pixels: every row equally high */
+html { font-size: round(clamp(13px, 1.85vh, 48px), 1px); }
+html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; color: var(--text);
+  font-family: "SixM Text", Bahnschrift, "DIN Alternate", "Arial Narrow", Arial, sans-serif; line-height: 1.2; user-select: none; }
+.menu { position: fixed; left: 1.6rem; top: 1.6rem; width: 24rem; max-width: calc(100vw - 3.2rem); max-height: 62vh; outline: none;
+  background: var(--panel); display: flex; flex-direction: column; overflow: hidden; }
+
+/* The head: a thick bar with the name on the left and money on the right; .cash may hold two amounts. */
+.top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 2.6rem; padding: 0.35rem 0.8rem;
+  background: var(--pink); color: var(--ink); }
+.top b { font-size: 1.4rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cash { font-size: 1.15rem; font-weight: 700; white-space: nowrap; }
+.cash i { font-style: normal; font-size: 0.85rem; margin: 0 0.3rem 0 0.7rem; }
+.tabs { display: flex; background: var(--ink); }
+.tab { flex: 1; padding: 0.4rem 0; text-align: center; font-size: 0.95rem; font-weight: 700; color: var(--text-2); cursor: pointer;
+  border-bottom: 0.25rem solid transparent; }
+.tab.on { color: var(--text); border-bottom-color: var(--pink); }
+.head { display: flex; justify-content: space-between; gap: 1rem; padding: 0.4rem 0.8rem; font-size: 0.9rem; color: var(--text-2); background: var(--ink); }
+
+/* Rows. The chosen one is white, as in the game's menus. .line: name left, number right; small: one short line below. */
+.rows { overflow: hidden; }
+.row { padding: 0.35rem 0.8rem; margin-top: 0.15rem; background: var(--row); cursor: pointer; }
+.line { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0.8rem; min-height: 1.6rem; font-size: 1.1rem; font-weight: 700; }
+.line span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.line em { font-style: normal; white-space: nowrap; }
+.row small { display: block; font-size: 0.88rem; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row.hot .line em { color: var(--good); }
+.row.info { cursor: default; background: none; }
+.row.off { cursor: default; opacity: 0.55; }
+.row.sel { background: var(--text); color: var(--ink); }
+.row.sel small { color: #4a4a52; }
+.row.sel.hot .line em { color: #0a6b40; }
+.acts { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.35rem; }
+.act { padding: 0.25rem 0.7rem; background: #cfcfd6; color: var(--ink); font-size: 0.95rem; font-weight: 700; cursor: pointer; }
+.act.on { background: var(--ink); color: var(--text); }
+.empty { padding: 0.7rem 0.8rem; font-size: 1rem; color: var(--text-2); }
+.empty:empty { display: none; }
+.pages { padding: 0.3rem 0.8rem; text-align: right; font-size: 0.9rem; font-weight: 700; color: var(--text-2); }
+.bar { height: 0.5rem; background: var(--line); }
+.bar i { display: block; height: 100%; background: var(--sun); }
+
+/* A question or an amount, in place of the rows. */
+.box { padding: 0.8rem; }
+.box h2 { margin: 0 0 0.3rem; font-size: 1.25rem; }
+.box p { margin: 0 0 0.8rem; font-size: 1rem; color: var(--text-2); }
+.box .act { background: var(--line); color: var(--text); }
+.box .act.on { background: var(--text); color: var(--ink); }
+.digits { display: flex; gap: 0.2rem; margin-bottom: 0.8rem; font-size: 1.6rem; font-weight: 700; }
+.digits u { text-decoration: none; padding: 0.1rem 0.4rem; background: var(--ink); border-bottom: 0.25rem solid var(--line); cursor: pointer; }
+.digits u.on { background: var(--text); color: var(--ink); border-bottom-color: var(--pink); }
+.digits s { text-decoration: none; align-self: flex-end; padding-bottom: 0.25rem; color: var(--text-2); }
+
+/* The answer: one line at the bottom, only when there is one. */
+.msg { padding: 0.5rem 0.8rem 0.5rem 0.4rem; margin-top: 0.15rem; font-size: 1rem; font-weight: 700; background: var(--ink); border-left: 0.4rem solid var(--good); }
+.msg:empty { display: none; }
+.msg.bad { border-left-color: var(--bad); }

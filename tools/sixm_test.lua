@@ -297,11 +297,12 @@ function Server:_require(name, permission)
   if not self:_has(permission) then error(name .. " requires permission '" .. permission .. "'", 3) end
 end
 function Server:_record_error(context, err)
-  self.errors[#self.errors + 1] = {context = context, error = tostring(err)}
+  self.errors[#self.errors + 1] = {context = context, error = tostring(err), expected = self.tripped ~= nil}
   self.logs[#self.logs + 1] = {level = "error", text = context .. ": " .. tostring(err)}
 end
 -- Runs a resource callback the way the server does: errors are caught and counted.
 function Server:_invoke(context, fn, ...)
+  self.tripped = nil
   local results = table.pack(pcall(fn, ...))
   if not results[1] then self:_record_error(context, results[2]); return false, results[2] end
   return true, table.unpack(results, 2, results.n)
@@ -632,6 +633,7 @@ local function build_msix(s)
     local args = table.pack(...)
     for k = 1, args.n do args[k] = copy(args[k]) end
     local r = table.pack(fn(table.unpack(args, 1, args.n)))
+    s:_cut_after(id .. "." .. name)
     return copy(r[1])
   end}
   local config = copy(s.base_config or {})
@@ -654,6 +656,7 @@ local function build_msix(s)
       for k = 1, args.n do args[k] = copy(args[k]) end
       local ok, r = pcall(n.fn, table.unpack(args, 1, args.n))
       if not ok then error(r, 2) end
+      s:_cut_after(name)
       return copy(r)
     end
   end
@@ -666,6 +669,13 @@ local function sandbox(s)
                       "rawequal", "rawget", "rawset", "rawlen", "getmetatable", "setmetatable", "xpcall", "_VERSION"}) do
     env[k] = _G[k]
   end
+  -- A call that ran into its time limit cannot go on: pcall does not stop the error (s:cut).
+  local function unstoppable(...)
+    if s.tripped then error(s.tripped, 0) end
+    return ...
+  end
+  env.pcall = function(...) return unstoppable(pcall(...)) end
+  env.xpcall = function(...) return unstoppable(xpcall(...)) end
   env.string, env.table, env.math, env.utf8, env.coroutine = string, table, math, utf8, coroutine
   env.os = {time = os.time, clock = os.clock, date = os.date, difftime = os.difftime}
   env.collectgarbage = function(opt) if opt == nil or opt == "count" or opt == "collect" or opt == "step" or opt == "isrunning" then return collectgarbage(opt) end error("collectgarbage option not allowed", 2) end
@@ -821,6 +831,22 @@ function Server:advance(ms)
   self.now_ms = target
 end
 
+-- The time limit, at a chosen place: the nth call from now on of a native ("economy.grant") or of a dependency's export
+-- ("online.activities.finish") does its work, and then the script's call ends there. pcall does not stop it, as on the server.
+function Server:cut(name, nth)
+  self.cuts = self.cuts or {}
+  self.cuts[name] = nth or 1
+  return self
+end
+function Server:_cut_after(name)
+  local left = self.cuts and self.cuts[name]
+  if not left then return end
+  self.cuts[name] = left > 1 and left - 1 or nil
+  if left > 1 then return end
+  self.tripped = "time limit exceeded"
+  error(self.tripped, 0)
+end
+
 -- Runs a command as the console (invoker {name = "console", console = true}) or as `invoker`.
 -- Returns its reply; a failing command fails the test with the resource's error.
 function Server:command(name, args, invoker)
@@ -834,7 +860,9 @@ function Server:try_command(name, args, invoker)
   if not c then return false, "unknown command " .. name end
   local argv = {}
   for k, a in ipairs(args or {}) do argv[k] = tostring(a) end
+  self.tripped = nil
   local results = table.pack(pcall(c.fn, argv, copy(invoker or {name = "console", console = true})))
+  self.cut_off = self.tripped ~= nil
   self:_deliver()
   if not results[1] then
     self.errors[#self.errors + 1] = {context = "command " .. name, error = tostring(results[2]), expected = true}
@@ -850,6 +878,7 @@ function Server:export(name, ...)
   if not e then error("the resource defines no export '" .. tostring(name) .. "'", 2) end
   local args = table.pack(...)
   for k = 1, args.n do args[k] = copy(args[k]) end
+  self.tripped = nil
   local r = table.pack(e.fn(table.unpack(args, 1, args.n)))
   self:_deliver()
   return copy(r[1])
@@ -868,7 +897,7 @@ function Server:ui(method, params, session)
   local ok, r = self:try_command(m.command, {p.session}, {name = p.display_name, console = false})
   table.remove(self.serving)
   if not ok then
-    self.errors[#self.errors].expected = false
+    self.errors[#self.errors].expected = self.cut_off
     return {ok = false, code = "handler_failed", message = "the server could not handle this request", error = r}
   end
   if type(r) == "table" and r["msix.ui.error"] then

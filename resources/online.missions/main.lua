@@ -44,6 +44,8 @@
 -- allows more room. Never in the lobby or countdown, during a death or its respawn, after any other jump no vehicle
 -- makes (respawn_ignore_s), for a short detour (confirm_s), and the countdown pauses while the member heads back.
 --
+-- Press E (prompt.lua): in a start area "Start $3,000", then "Ready" and "Leave". Without prompts: a notice and /mission.
+--
 -- UI (existing HUD paths, no new client drawing): online.objective (the objective line and the GPS), online.blips
 -- layer "mission" (objectives, the game's objective style) and layer "missions" (start areas), online.notify.
 -- Structured events for a later HUD: online.mission.lobby, online.mission.state, online.mission.ended.
@@ -112,6 +114,7 @@ local accounts = {}             -- session -> account id (falls back to the char
 local names = {}                -- session -> display name
 local inside_start = {}         -- session -> mission id whose start area it stands in
 local poses = {}                -- session -> injected test pose (test_pose_resource only)
+local prompts                   -- press E (below)
 local in_car = {}               -- session -> riding a vehicle at the last pose read
 
 local function now() return msix.time.now_ms() end
@@ -236,10 +239,10 @@ local function start_blips(session, p)
     for _, id in ipairs(order) do
       local m = missions[id]
       local dx, dy = p.x - m.start.x, p.y - m.start.y
-      if dx * dx + dy * dy <= start_blip_m * start_blip_m then
-        list[#list + 1] = {id = id, kind = "mission", x = m.start.x, y = m.start.y, z = m.start.z}
-        ids[#ids + 1] = id
-      end
+      local close = dx * dx + dy * dy <= start_blip_m * start_blip_m
+      list[#list + 1] = {id = id, kind = close and "mission" or "mission_start", as = close and "mission_start" or nil,
+                         x = m.start.x, y = m.start.y, z = m.start.z}
+      ids[#ids + 1] = (close and "" or "far:") .. id
     end
   end
   local key = table.concat(ids, ",")
@@ -499,7 +502,7 @@ local function lobby_ui(run, force)
       text = "~y~" .. run.mission.name .. "~s~ starts in " .. tostring(run.count or 0)
     else
       text = string.format("~y~%s~s~  %d/%d players  %d ready  %s  %s", run.mission.name, n, run.mission.max_players, ready,
-                           clock(left), m.ready and "Waiting for the others" or "/mission ready")
+                           clock(left), m.ready and "Waiting for the others" or prompts.can(m.session) and inside_start[m.session] == run.mission.id and "Ready?" or "/mission ready")
     end
     objective(m, text, run.mission.start)
     if force or m.lobby_sent ~= n * 100 + ready then
@@ -549,16 +552,15 @@ local function eligibility(mission, account)
   return true, ""
 end
 
--- One player's share of a passed run, recorded against the account before it is paid (claim, day totals, cooldown).
-local function share(iid, m, member, team, too_fast)
+-- One player's share of a passed run. Only reads: what it uses up of the limits goes into `rows` (store key -> value).
+local function share(iid, m, member, team, too_fast, rows)
   if too_fast then return 0, 0, "No reward: too fast" end
   if not member.took_part then return 0, 0, "No reward: you didn't take part" end
   if team < m.reward.min_team then return 0, 0, "No reward: " .. m.reward.min_team .. " players needed for a reward" end
   local ok, why = eligibility(m, member.account)
   if not ok then return 0, 0, "No reward: " .. why end
-  if not msix.store.set("claim:" .. iid .. ":" .. member.account, os.time(), {ttl_s = DAY_TTL, if_absent = true}) then
-    return 0, 0, "No reward: already paid for this run"
-  end
+  local claim = "claim:" .. iid .. ":" .. member.account
+  if rows[claim] or msix.store.get(claim) ~= nil then return 0, 0, "No reward: already paid for this run" end
   local full = m.reward.full_team
   local counted = math.min(team, full)
   local cash, rp, note = m.reward.cash * counted // full, m.reward.rp * counted // full, ""
@@ -570,16 +572,13 @@ local function share(iid, m, member, team, too_fast)
   end
   d.cash, d.rp = d.cash + cash, d.rp + rp
   d.runs[m.id] = (math.tointeger(d.runs[m.id]) or 0) + 1
-  msix.store.set("day:" .. day_key() .. ":" .. member.account, d, {ttl_s = DAY_TTL})
-  if m.cooldown_s > 0 then
-    msix.store.set("cooldown:" .. m.id .. ":" .. member.account, os.time() + m.cooldown_s, {ttl_s = m.cooldown_s})
-  end
+  rows[claim], rows["day:" .. day_key() .. ":" .. member.account] = os.time(), d
   return cash, rp, note
 end
 
--- Decides each taking-part player's reward, then reports the finishes; online.activities pays them.
-local function pay_out(iid, run, elapsed)
-  local m = run.mission
+-- Decides each taking-part player's reward. Nothing is written yet, so a call cut off here starts again.
+local function decide(iid, run)
+  local m, elapsed = run.mission, run.elapsed
   local team, seen = 0, {}
   for _, member in pairs(run.members) do
     -- Taking part is effort the server saw: near a current objective at some point, and some accepted movement.
@@ -588,25 +587,29 @@ local function pay_out(iid, run, elapsed)
   end
   local too_fast = elapsed < m.min_time_ms
   if too_fast then msix.log.warn("mission", m.id, iid, "passed in", elapsed, "ms, under min_time_s: no rewards") end
-  local outcome = {}
+  local outcome = {team = team, list = {}, rows = {}}
   for _, member in ipairs(members(run)) do
     -- Fails closed: when the limits cannot be read or recorded, this player is paid nothing for the run.
-    local decided, cash, rp, note = pcall(share, iid, m, member, team, too_fast)
+    local decided, cash, rp, note = pcall(share, iid, m, member, team, too_fast, outcome.rows)
     if not decided then
       msix.log.error("mission", m.id, iid, "reward of", member.character_id, "not recorded:", cash)
       cash, rp, note = 0, 0, "No reward: the server could not record it"
     end
-    local ok, res = pcall(call, "finish", iid, member.character_id, {time_ms = elapsed, cash = cash, rp = rp})
-    if not ok then
-      msix.log.warn("mission", m.id, iid, "finish of", member.character_id, "refused:", res)
-      cash, rp = 0, 0
-    elseif type(res) == "table" then
-      cash, rp = res.awarded_cash or res.cash or cash, res.awarded_rp or res.rp or rp
-    end
-    outcome[member.session] = {cash = cash, rp = rp, note = note}
-    msix.log.info("mission", m.id, iid, member.character_id, "passed: cash", cash, "rp", rp, note)
+    outcome.list[#outcome.list + 1] = {character_id = member.character_id, time_ms = elapsed, cash = cash, rp = rp, note = note}
   end
-  return outcome, team
+  return outcome
+end
+-- Uses up the limits: the same values again after a call that was cut off.
+local function book(m, rows)
+  if next(rows) == nil then return end
+  msix.store.set_many(rows, {ttl_s = DAY_TTL})
+  if m.cooldown_s <= 0 then return end
+  local cooldowns = {}
+  for key in pairs(rows) do
+    local account = key:match("^claim:[^:]+:(.*)$")
+    if account then cooldowns["cooldown:" .. m.id .. ":" .. account] = os.time() + m.cooldown_s end
+  end
+  msix.store.set_many(cooldowns, {ttl_s = m.cooldown_s})
 end
 
 -- ---- stages --------------------------------------------------------------------------------------------------------
@@ -654,20 +657,66 @@ refresh_targets = function(run)
 end
 
 local fail
-local function pass(iid, run)
-  if run.state ~= "active" then return end
-  run.state = "passed"
-  local elapsed = now() - run.started_at
-  local outcome, team = pay_out(iid, run, elapsed)
+-- The end of a passed run: the screens, with what online.activities paid (`results`). nil: it could not take the finishes.
+local function conclude(iid, run, results)
+  local outcome = run.outcome or {team = present(run), list = {}}
+  local paid, by_id = {}, {}
+  for _, r in ipairs(results or {}) do if r.character_id then paid[r.character_id] = r end end
+  for _, o in ipairs(outcome.list) do
+    local r = paid[o.character_id]
+    if not results then
+      if o.cash > 0 or o.rp > 0 then o.note = "No reward: the server could not record it" end
+      o.cash, o.rp = 0, 0
+    elseif r and r.pending then o.note = "Your reward comes in a moment"
+    elseif r then o.cash, o.rp = r.cash or o.cash, r.rp or o.rp end
+    by_id[o.character_id] = o
+    msix.log.info("mission", run.mission.id, iid, o.character_id, "passed: cash", o.cash, "rp", o.rp, o.note)
+  end
   end_run(iid, function(m)
-    local o = outcome[m.session] or {cash = 0, rp = 0, note = ""}
-    notify(m.session, "~g~MISSION PASSED~s~  " .. run.mission.name .. "  " .. clock(elapsed))
+    local o = by_id[m.character_id] or {cash = 0, rp = 0, note = ""}
+    notify(m.session, "~g~MISSION PASSED~s~  " .. run.mission.name .. "  " .. clock(run.elapsed))
     if o.note ~= "" then notify(m.session, o.note) end
-    return {run_id = iid, mission_id = run.mission.id, result = "passed", time_ms = elapsed, team = team,
+    return {run_id = iid, mission_id = run.mission.id, result = "passed", time_ms = run.elapsed, team = outcome.team,
             cash = o.cash, rp = o.rp, note = o.note}
   end)
-  -- Normally every finish above completed the instance already; this ends it when one was refused.
-  pcall(call, "complete", iid, "finished")
+end
+
+-- Pays a passed run: who gets what, the limits, then every finish to online.activities at once (finish_all writes them
+-- down and pays one a turn; online.activity.ended brings the results). The server may cut this off anywhere (the time limit
+-- of a call), so each step is remembered and tick calls it until the run is over. It always ends.
+local PAY_TRIES, PAID_WAIT_MS = 20, 60000
+local function pay_out(iid, run)
+  local t = now()
+  if run.reported then
+    if t - run.reported >= PAID_WAIT_MS then conclude(iid, run, {}); pcall(call, "complete", iid, "finished") end
+    return
+  end
+  run.pay_at, run.tries = t + 1000, (run.tries or 0) + 1
+  local given_up = run.tries > PAY_TRIES
+  if not given_up then
+    run.outcome = run.outcome or decide(iid, run)
+    if not run.booked then
+      local ok, err = pcall(book, run.mission, run.outcome.rows)
+      if not ok then
+        msix.log.error("mission", run.mission.id, iid, "rewards not recorded:", err)
+        for _, o in ipairs(run.outcome.list) do o.cash, o.rp, o.note = 0, 0, "No reward: the server could not record it" end
+      end
+      run.booked = true
+    end
+    local ok, err = pcall(call, "finish_all", iid, run.outcome.list)
+    if ok then run.reported = t; return end
+    msix.log.warn("mission", run.mission.id, iid, "finish refused:", err)
+    given_up = tostring(err):find("^invalid:") ~= nil or tostring(err):find("^not%-found:") ~= nil
+  end
+  if given_up then
+    conclude(iid, run, nil)
+    pcall(call, "complete", iid, "finished")
+  end
+end
+local function pass(iid, run)
+  if run.state ~= "active" then return end
+  run.state, run.elapsed = "passed", now() - run.started_at
+  pay_out(iid, run)
 end
 
 fail = function(iid, run, reason)
@@ -857,7 +906,8 @@ msix.on("online.activity.joined", function(e, info)
   local run = ours(e, info)
   if not run then return end
   local m = add_member(run, e.session, e.character_id)
-  notify(e.session, "Joined ~y~" .. run.mission.name .. "~s~: " .. run.mission.description)
+  -- A notice holds one short sentence: the first of the description.
+  notify(e.session, "Joined ~y~" .. run.mission.name .. "~s~: " .. (run.mission.description:match("^.-[%.!%?]%f[%s%z]") or run.mission.description))
   local ok, why = eligibility(run.mission, m.account)
   if not ok then notify(e.session, "No reward this time: " .. why) end
   for _, other in ipairs(members(run)) do
@@ -916,6 +966,7 @@ msix.on("online.activity.ended", function(e, info)
   if info.source ~= SOURCE or type(e) ~= "table" then return end
   local run = runs[e.instance_id]
   if not run then return end
+  if run.state == "passed" then return conclude(e.instance_id, run, type(e.results) == "table" and e.results or {}) end
   -- Ended by online.activities itself: the lobby ran out without enough players, or everyone left.
   local reason = (run.state == "lobby" or run.state == "cancelling") and "not enough players were ready" or "everyone left"
   end_run(e.instance_id, function(m)
@@ -1058,6 +1109,38 @@ local function vote_kick(session, name)
   return string.format("vote to kick %s: %d/%d", target.name, n, need)
 end
 
+-- ---- press E ------------------------------------------------------------------------------------------------------
+-- What a player who takes part is paid at least: the smallest team that gets a reward.
+local function least_cash(m) return m.reward.cash * math.max(m.reward.min_team, m.min_players) // m.reward.full_team end
+local function show_start(session)
+  local want = {}
+  local m = missions[inside_start[session] or ""]
+  if m and not prompts.never(session) then
+    local _, run = run_of(session)
+    local options
+    if not run then
+      local pays = eligibility(m, accounts[session] or ("character:" .. tostring(chars[session])))
+      local cash = math.min(least_cash(m), m.reward.cash)
+      options = {{id = "start", label = "Start" .. (not pays and ", no pay" or cash > 0 and " " .. money(cash) or "")}}
+    elseif run.mission == m and run.state == "lobby" then
+      options = {{id = "ready", label = run.members[session].ready and "Not ready" or "Ready"}, {id = "leave", label = "Leave", key = "B"}}
+    end
+    if options then
+      want["mission:start"] = {x = m.start.x, y = m.start.y, z = m.start.z, radius = math.min(m.start.radius, 20), height = vertical, vehicle = true,
+                               title = m.name, options = options}
+    end
+  end
+  return prompts.sync(session, want)
+end
+prompts = require("prompt").new(function(session, _, option)
+  local ok, err
+  if option == "leave" then ok, err = pcall(call, "leave", session, "left")
+  elseif option == "ready" then ok, err = pcall(toggle_ready, session)
+  elseif missions[inside_start[session] or ""] then ok, err = pcall(join, session, missions[inside_start[session]]) end
+  if ok == false then notify(session, (tostring(err):gsub("^[%w-]+: ", ""))) end
+  if chars[session] then show_start(session) end
+end)
+
 -- ---- tick ----------------------------------------------------------------------------------------------------------
 local next_ui, next_start_check = 0, 0
 msix.timer.every(tick_ms, function()
@@ -1070,6 +1153,8 @@ msix.timer.every(tick_ms, function()
       elseif ui_due then lobby_ui(run) end
     elseif run.state == "active" then
       step_run(iid, run, t)
+    elseif run.state == "passed" and (run.reported or t >= run.pay_at) then
+      pay_out(iid, run)
     end
   end
   if t < next_start_check then return end
@@ -1089,11 +1174,12 @@ msix.timer.every(tick_ms, function()
       if iid then
         local ok, err = pcall(call, "join", iid, session)
         if not ok and not tostring(err):find("^busy") then notify(session, (tostring(err):gsub("^[%w-]+: ", ""))) end
-      else
+      elseif not prompts.can(session) then
         notify(session, "~y~" .. m.name .. "~s~ (" .. m.min_players .. "-" .. m.max_players .. " players): F8 > Online > Missions or /mission start " .. m.id)
       end
     end
     inside_start[session] = now_in
+    show_start(session)
   end
 end)
 
@@ -1218,6 +1304,7 @@ local function gone(e)
   if not e.session then return end
   chars[e.session], inside_start[e.session], poses[e.session], in_car[e.session] = nil, nil, nil, nil
   blips_shown[e.session] = nil
+  prompts.drop(e.session)
 end
 msix.on("session.character_deactivated", gone)
 msix.on("session.suspended", gone)

@@ -1,0 +1,12 @@
+[resource]
+id = "powers.freeroam"
+name = "SixM Heroes"
+version = "1.2.0"
+description = "Pick a hero and a costume: Skyward flies, Titan throws cars, Emberline has heat vision, Paragon does it all. Charges on the map make a hero faster for a minute. The server needs [powers] enabled = true."
+scripts = ["main.lua"]
+config = "config.toml"
+permissions = ["sixm.powers", "sixm.interact", "sixm.ui.send", "ui.methods", "ui.events", "commands.register", "world.read", "instances.read", "vehicles.read", "store", "timers"]
+
+# The hero page: the small menu of the Street and City pages.
+[client]
+ui = ["ui/heroes"]
