@@ -1,0 +1,8 @@
+{
+  "id": "heroes",
+  "version": "1.0.0",
+  "title": "Heroes",
+  "entry": "index.html",
+  "permissions": ["app.call:powers.freeroam.*", "app.events:powers.freeroam.*", "ui.focus"],
+  "sixm": { "kind": "fullscreen", "hotkey": "F2", "z": 6 }
+}

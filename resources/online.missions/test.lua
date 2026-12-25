@@ -126,6 +126,29 @@ local function setup(s, list, config)
       end
       error("invalid: not a participant", 0)
     end,
+    -- Every share at once: written down, paid later, then the end with what was paid (A.hold: not yet).
+    finish_all = function(iid, list)
+      local inst = A.inst[iid]
+      if A.refuse_all then error(A.refuse_all, 0) end
+      A.asked_all = (A.asked_all or 0) + 1
+      if inst.due then return true end
+      if inst.state ~= "active" then error("invalid: not running", 0) end
+      inst.due = true
+      local results = {}
+      for _, f in ipairs(list) do
+        for session, p in pairs(inst.members) do
+          if p.id == f.character_id then
+            p.status = "finished"
+            A.finished[#A.finished + 1] = {iid = iid, session = session, cash = f.cash, rp = f.rp, time_ms = f.time_ms}
+            results[#results + 1] = {character_id = p.id, status = "finished", cash = A.cut_to or f.cash, rp = f.rp, pending = A.late_pay}
+          end
+        end
+      end
+      inst.state = "completed"
+      A.completed[#A.completed + 1] = {iid = iid, reason = "finished"}
+      if not A.hold then fire("online.activity.ended", {instance_id = iid, reason = "finished", results = results}) end
+      return true
+    end,
     complete = complete,
   }})
   s:stub("world.player_pose", function(q) return poses[q.session] end, "world.read")
@@ -252,6 +275,46 @@ test("start opens a lobby; the next player joins it; a full lobby makes the next
   test.eq(last(sent(s, "s1", "online.objective")).x, 1000.0, "GPS to the start")
   local lobby = last(sent(s, "s2", "online.mission.lobby"))
   test.eq({lobby.players, lobby.max_players, lobby.ready}, {2, 2, 0})
+end)
+
+test("press E: start, ready and leave in the start area; no commands to type", function(s)
+  local shown = {}
+  s:stub("interact.supported", function() return true end, "sixm.interact")
+  s:stub("interact.show", function(q) shown[q.session] = q; return true end, "sixm.interact")
+  s:stub("interact.hide", function(q) shown[q.session] = nil; return true end, "sixm.interact")
+  local A = setup(s, {sweep(), holdout()})
+  local function labels(who)
+    local out = {}
+    for _, o in ipairs(shown[who] and shown[who].options or {}) do out[#out + 1] = o.label end
+    return out
+  end
+  local function press(who, option)
+    s.queue[#s.queue + 1] = {name = "interact.used", payload = {session = who, id = "mission:start", option = option, resource = "online.missions"}}
+    s:_deliver()
+    s:advance(600)
+  end
+  login(s, A, "s1", 1030, 0, 0)
+  s:advance(600)
+  test.eq(labels("s1"), {}, "nothing away from the start")
+  A.poses.s1.x = 1000
+  s:advance(600)
+  test.eq({shown.s1.title, labels("s1")}, {"Test Sweep", {"Start $2,000"}}, "what one player gets")
+  test.ok(not notes(s, "s1"):find("/mission"), notes(s, "s1"))
+  press("s1", "start")
+  test.eq(labels("s1"), {"Ready", "Leave"})
+  test.ok(last(sent(s, "s1", "online.objective")).text:find("Ready%?"), last(sent(s, "s1", "online.objective")).text)
+  press("s1", "leave")
+  test.eq(labels("s1"), {"Start $2,000"})
+  press("s1", "start")
+  press("s1", "ready")
+  test.eq({#A.started, labels("s1")}, {1, {}}, "it runs: nothing to press")
+  sweep_route(s, A)
+  test.eq(paid(A, "s1").cash, 2000)
+  s:advance(1000)
+  test.eq(labels("s1"), {"Start, no pay"}, "the cooldown, said before it starts")
+  login(s, A, "s2", 2000, 0, 0)
+  s:advance(600)
+  test.eq(labels("s2"), {"Start $5,000"}, "two players needed, so what two get")
 end)
 
 test("everyone ready starts at once: objectives, GPS and the game's objective blips", function(s)
@@ -547,8 +610,9 @@ test("the start blips and the F8 page (ui-list, ui-start, ui-ready)", function(s
   local A = setup(s)
   login(s, A, "s1", 1000, 0, 0)
   local layer = last(sent(s, "s1", "online.blips"))
-  -- Only the starts near the player (start_blip_m, 150 m): the sweep here, not the hold 1 km away.
-  test.eq({layer.layer, #layer.blips, layer.blips[1].kind, layer.blips[1].id}, {"missions", 1, "mission", "sweep"})
+  -- The sweep here; the hold 1 km away only for a game that knows the big map's kind (0.2.47).
+  test.eq({layer.layer, #layer.blips, layer.blips[1].kind, layer.blips[1].as, layer.blips[1].id}, {"missions", 2, "mission", "mission_start", "sweep"})
+  test.eq({layer.blips[2].id, layer.blips[2].kind, layer.blips[2].as}, {"hold", "mission_start", nil})
   local page = s:command("mission", {"s1", "ui-list"})
   test.eq(#page.missions, 2)
   test.eq({page.missions[1].id, page.missions[1].state, page.missions[1].reward, page.missions[1].max_players},
@@ -562,18 +626,24 @@ test("the start blips and the F8 page (ui-list, ui-start, ui-ready)", function(s
   test.eq(page.current.state, "starting")
 end)
 
-test("mission start blips only near a start", function(s)
+-- What a game before 0.2.47 shows of a layer: it skips a kind it does not know.
+local function old_game(layer)
+  local n = 0
+  for _, b in ipairs(layer.blips) do if b.kind ~= "mission_start" then n = n + 1 end end
+  return n
+end
+test("mission starts: all on the big map; an older game keeps only the near ones", function(s)
   local A = setup(s)
   login(s, A, "s1", 1500, 0, 0)  -- halfway: 500 m from both starts
   local first = sent(s, "s1", "online.blips")
-  test.eq({#first, last(first).layer, shown(last(first))}, {1, "missions", 0}, "none far from every start")
+  test.eq({#first, last(first).layer, shown(last(first)), old_game(last(first))}, {1, "missions", 2, 0}, "both, far from every start")
   s:advance(1000)
   test.eq(#sent(s, "s1", "online.blips"), 1, "nothing resent while nothing changes")
   walk(s, A, "s1", 1880, 0, 40)
   local layer = last(sent(s, "s1", "online.blips"))
-  test.eq({shown(layer), layer.blips[1].id}, {1, "hold"}, "the hold's start once within 150 m")
+  test.eq({shown(layer), old_game(layer), layer.blips[2].id, layer.blips[2].kind}, {2, 1, "hold", "mission"}, "the hold's start once within 150 m")
   walk(s, A, "s1", 1700, 0, 40)
-  test.eq(shown(last(sent(s, "s1", "online.blips"))), 0, "gone again beyond 150 m")
+  test.eq(old_game(last(sent(s, "s1", "online.blips"))), 0, "gone again beyond 150 m")
 end)
 
 test("start_blip_m = 0: no mission start blips at all", function(s)
@@ -597,6 +667,7 @@ end)
 
 test("rewards fail closed: when the limits cannot be recorded nothing is paid, and the run still ends cleanly", function(s)
   s:stub("store.set", function() error("store unavailable", 0) end, "store")
+  s:stub("store.set_many", function() error("store unavailable", 0) end, "store")
   local A = setup(s)
   s:expect_errors()
   running(s, A, {"s1"})
@@ -779,4 +850,69 @@ test("[abandon] enabled = false: never", function(s)
   s:advance(100000)
   test.eq(#warnings(s, "s1"), 0)
   test.ok(not abandoned(A, "s1"))
+end)
+
+-- ---- 12-24: the server may cut a call off anywhere (its time limit; seen in the two-player test on a busy PC) ---------
+local function passes(s, A, sessions, cut, nth)
+  running(s, A, sessions)
+  s:cut(cut, nth)
+  sweep_route(s, A, {table.unpack(sessions, 2)})
+  s:advance(3000)
+  for _, session in ipairs(sessions) do
+    local n = 0
+    for _, f in ipairs(A.finished) do if f.session == session then n = n + 1 end end
+    test.eq(n, 1, cut .. " " .. (nth or 1) .. ": " .. session .. " is paid once")
+    test.eq(paid(A, session).cash, 4000, cut .. ": in full")
+    test.eq(last(sent(s, session, "online.mission.ended")).result, "passed", cut .. ": the screen")
+    test.ok(notes(s, session):find("MISSION PASSED"), cut .. ": " .. notes(s, session))
+    test.eq(s:store_get("day:" .. os.date("!%Y%m%d") .. ":acc-" .. session).runs.sweep, 1, cut .. ": one run counted")
+    test.ok(s:command("mission", {session, "start", "again"}):find("lobby"), "free again")
+  end
+end
+for _, c in ipairs({{"store.get", 1}, {"store.get", 5}, {"store.set_many", 1}, {"store.set_many", 2}, {"online.activities.finish_all", 1}}) do
+  test("a passed mission whose payout is cut off at " .. c[1] .. " " .. c[2] .. " ends, and everybody is paid once", function(s)
+    passes(s, setup(s, {sweep(), sweep({id = "again", name = "Again"})}), {"s1", "s2"}, c[1], c[2])
+  end)
+end
+
+test("a passed mission always ends: online.activities refuses, or never answers", function(s)
+  local A = setup(s)
+  A.refuse_all = "invalid: activity is not running"
+  running(s, A, {"s1"})
+  sweep_route(s, A)
+  test.eq(last(sent(s, "s1", "online.mission.ended")).cash, 0)
+  test.ok(notes(s, "s1"):find("could not record it"), notes(s, "s1"))
+end)
+test("a passed mission always ends: its finishes cannot be written for a while", function(s)
+  local A = setup(s)
+  A.refuse_all = "unavailable: the store is full"
+  running(s, A, {"s1"})
+  sweep_route(s, A)
+  test.eq(#sent(s, "s1", "online.mission.ended"), 0, "tried again first")
+  A.refuse_all = nil
+  s:advance(2000)
+  test.eq(last(sent(s, "s1", "online.mission.ended")).cash, 2000)
+end)
+test("a passed mission always ends: nothing is heard of the payout", function(s)
+  local A = setup(s)
+  A.hold = true
+  running(s, A, {"s1"})
+  sweep_route(s, A)
+  s:advance(62000)
+  test.eq(last(sent(s, "s1", "online.mission.ended")).result, "passed")
+end)
+
+test("what a mission paid is what online.activities says", function(s)
+  local A = setup(s)
+  A.cut_to = 700
+  running(s, A, {"s1"})
+  sweep_route(s, A)
+  test.eq(last(sent(s, "s1", "online.mission.ended")).cash, 700, "a daily limit there")
+end)
+test("a share that waits says so", function(s)
+  local A = setup(s)
+  A.late_pay = true
+  running(s, A, {"s1"})
+  sweep_route(s, A)
+  test.ok(notes(s, "s1"):find("comes in a moment"), notes(s, "s1"))
 end)

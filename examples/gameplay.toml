@@ -23,7 +23,12 @@
                    "players.notify", "store", "commands.register"]
 # Co-op missions (SixM Online). Needs online.activities, which ships with the server package and pays the rewards;
 # list online.missions in online.activities' type_resources (the online mode does both).
-"online.missions" = ["instances.read", "vehicles.read", "world.read", "sessions.read", "store", "sixm.ui.send", "commands.register", "timers"]
+"online.missions" = ["instances.read", "vehicles.read", "world.read", "sessions.read", "store", "sixm.ui.send", "commands.register", "timers",
+                     "sixm.interact"]
+# Superpowers and the hoverbike (0.2.47). They also need [powers] enabled = true and [hoverbike] enabled = true (below).
+"powers.freeroam" = ["sixm.powers", "sixm.interact", "sixm.ui.send", "ui.methods", "ui.events", "commands.register",
+                     "world.read", "instances.read", "vehicles.read", "store", "timers"]
+"example.hoverbike" = ["sixm.hoverbike", "world.read", "instances.read", "commands.register"]
 # Press-E prompts (0.2.46). sixm.npcs finds the person, sixm.interact shows the prompt.
 "example.guide" = ["commands.register", "sessions.read", "world.read", "players.notify", "sixm.npcs", "sixm.interact"]
 # http.request reaches only the URLs listed in [http] below.
@@ -42,6 +47,12 @@
 # allow = ["https://api.example.com/v1/"]
 # headers = { Authorization = { env = "EXAMPLE_BACKEND_TOKEN" } }
 
+# Off unless you switch them on:
+# [powers]
+# enabled = true
+# [hoverbike]
+# enabled = true
+
 # Merge into [player_commands] allowed: the commands players may type.
 # "location" is an operator console command and is not listed. example.shop and example.board are
 # used from their pages, not from the chat. Under mode = "roleplay" the roleplay commands are
@@ -52,7 +63,7 @@ allowed = ["chat", "players", "player-list", "voice-state",
            "spawncar", "dv", "getin", "getout", "vehicle",
            "job-start", "job-quit", "job-status",
            "race-start", "race-leave", "race-top",
-           "mission", "backend-link", "staff-duty", "guide",
+           "mission", "hero", "heroes", "hoverbike", "backend-link", "staff-duty", "guide",
            "money", "pay", "deposit", "withdraw", "id", "use",
            "me", "do", "ooc", "looc", "whisper", "shout",
            "job", "jobs", "duty", "hire", "fire", "promote"]

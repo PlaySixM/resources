@@ -1,0 +1,14 @@
+{
+  "methods": {
+    "powers.freeroam.state": {"permission": "app.call:powers.freeroam.state"},
+    "powers.freeroam.choose": {
+      "permission": "app.call:powers.freeroam.choose",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["what"],
+        "properties": {"what": {"type": "string", "minLength": 1, "maxLength": 24}}
+      }
+    }
+  }
+}

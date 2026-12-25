@@ -1,0 +1,99 @@
+# Built-in mode "heroes": SixM Heroes. Freeroam in which everyone can fly, super-jump and throw cars, the
+# same on every player's screen. Docs: PlaySixM/docs: developers/powers.md, SERVER_MODES.md.
+[mode]
+name = "heroes"
+description = "SixM Heroes: freeroam where everyone flies, super-jumps and throws cars"
+extends = "freeroam"
+
+[resources]
+"start+" = ["powers.freeroam"]
+
+[player_commands]
+"allowed+" = ["hero", "heroes"]
+
+[grants]
+"powers.freeroam" = ["sixm.powers", "sixm.interact", "sixm.ui.send", "ui.methods", "ui.events", "commands.register", "world.read", "instances.read", "vehicles.read", "store", "timers"]
+
+# The switch: without it no client offers powers and no resource can grant them.
+[powers]
+enabled = true
+allow = ["flight", "jump", "strength", "heat_vision"]  # a power not in this list is off on this server, whatever a resource grants
+safe_spawn_m = 60           # no strength or heat vision within this of the spawn and the respawn points (0: everywhere)
+# [[powers.safe]]           # more places without it
+# x = 0.0
+# y = 0.0
+# z = 0.0
+# radius = 50
+
+[powers.strength]
+players = true              # players can be thrown (never one with PvP Protection on, in a car, or freshly spawned)
+people = true               # people on the street
+cars = true                 # shared street cars without a player in them
+players_cars = true         # with cars: also the cars players spawned or parked, while nobody sits in them
+damage = 25                 # to a player, before armour; 0: thrown but not hurt
+damage_people = 40
+force = 1.0                 # how far things fly (0.25-1.5)
+
+[powers.heat_vision]
+players = true
+people = true
+cars = true                 # a car burns after 1.5 s in the beam: fire, no explosion
+damage = 12                 # to a player, for each second in the beam (0-200)
+damage_people = 40
+
+[listing]
+mode = "freeroam"
+
+# The street everybody shares, with the numbers of SixM Online: the
+# server's people and cars are what super strength throws. enabled = false: only players can be hit.
+[population]
+enabled = true
+models = ["2D0764B63AE0CB7E", "2A183FEB65E84A8C", "1DAA0FB76A94FC2C", "6F4A92E77592F563", "DA38B803052ADE88", "09BA59DF13C72376", "2BCA866CE8670F3E", "A2BA3CCB97F41210", "F1B508C8730603AF", "E3A0F6A3A5986648", "F404154F7CFDECAE", "68C7E4E2F56CE1FC", "4554DD7544D4916D", "37E46824DE0001A9", "13BB5F7616899F6D", "4E46D678EEEE7C6B", "3E2B31C15C7BD04D", "462CA4008CE9CB29", "9A3A5AAAEE35D3E4", "8C3E134C5C6799EE", "71458D0B04B43BE6", "05FE32FB3876D61D", "359C45C3DC9C9E9C", "57E4F75D5A2B348A"]
+classes = ["pedestrians", "traffic", "parked"]
+peds_per_area = 30
+spawn_min_m = 40
+spawn_max_m = 90
+spawn_near_m = 10
+near_share = 10
+near_share_m = 40
+owner_radius_m = 200
+despawn_after_s = 10
+ped_area_m = 100
+ped_recycle_m = 110
+car_area_m = 190
+parked_area_m = 160
+car_recycle_m = 215
+viewer_peds = 32
+viewer_cars = 32
+persistent = true
+world_peds = 10000
+world_cars = 4000
+world_fill_m = 400
+car_world_fill_m = 500
+ped_view_m = 110
+car_view_m = 250
+active_radius_m = 1000
+max_owned_cars = 22
+cars_per_area = 20
+parked_per_area = 12
+car_spawn_min_m = 80
+car_spawn_max_m = 190
+car_spawn_near_m = 20
+car_near_share = 4
+car_near_share_m = 60
+cruise_min_mps = 9
+cruise_max_mps = 15
+driving_style = 786603
+car_despawn_after_s = 10
+car_looks = []
+road_spots = []
+parked_spots = []
+in_place_handover = true
+
+# A person a player hits or throws is run by that player's game; everyone sees the same fall, wound and body.
+[population.combat]
+enabled = true
+engage_range_m = 120
+hold_s = 10
+body_stay_s = 60
+max_bodies = 24

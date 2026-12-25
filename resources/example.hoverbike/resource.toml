@@ -1,0 +1,20 @@
+[resource]
+id = "example.hoverbike"
+name = "Skyhook hoverbike (example)"
+version = "1.0.0"
+description = "Gives a player a flying hoverbike with rockets, and full rockets again on request (PlaySixM/docs: developers/hoverbike.md)."
+authors = ["SixM"]
+scripts = ["main.lua"]
+config = "config.toml"
+permissions = ["sixm.hoverbike", "world.read", "instances.read", "commands.register"]
+
+[dependencies]
+"gameplay.characters" = "^2.0"
+
+# gameplay.toml:
+#   [hoverbike]
+#   enabled = true
+#   [grants]
+#   "example.hoverbike" = ["sixm.hoverbike", "world.read", "instances.read", "commands.register"]
+#   [player_commands]
+#   allowed = [..., "hoverbike", "hoverbike-refill"]
