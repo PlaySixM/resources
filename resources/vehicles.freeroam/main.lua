@@ -20,6 +20,9 @@ local allowed = {}
 for _, m in ipairs(cfg.allowed_models or {}) do allowed[m] = true end
 local cooldowns = {}
 local cooldown_ms = math.max(1, math.min(300, cfg.spawn_cooldown_s or 5)) * 1000
+-- character -> the vehicle its game last asked for by name, when it was near enough for it: {vehicle_id, generation, until_ms}
+local asked = {}
+local asked_ms, asked_mps = 30000, 100
 local quota = math.max(1, math.floor(cfg.max_freeroam_vehicles or 32))
 local clearance = math.max(4, cfg.vehicle_clearance_m or 6)
 local source = "vehicles.freeroam"
@@ -29,9 +32,12 @@ msix.timer.every(cooldown_ms, function()
   for id, deadline in pairs(cooldowns) do
     if deadline <= now then cooldowns[id] = nil end
   end
+  for id, a in pairs(asked) do
+    if now - a.near_ms >= asked_ms then asked[id] = nil end
+  end
 end)
 
--- A car another player drove off with (0.2.41.1, owner report: "I get into someone else's car, or an unlocked car on
+-- A car another player drove off with (0.2.41.1, player report: "I get into someone else's car, or an unlocked car on
 -- the street, and it instantly despawns"): it is no longer its spawner's car, so their next spawncar or dv does not
 -- take it away from the new driver. It stays until it stood empty for idle_despawn_s. The mark is kept in the car's
 -- metadata (taken_by = the driver's character), so a resource reload keeps it.
@@ -208,13 +214,23 @@ msix.commands.register("getin", "getin <session> [seat]", function(args)
   local instance = msix.instances.of({character_id = id}).instance
   -- A named vehicle (the game module's claim for the car the player already sits in, 0.2.41.6): the server's position
   -- of a player on foot trails a car that moves off by a few metres a tick, so it may be target_slack_m further away.
-  local reach = cfg.board_distance_m + (target and math.max(0, cfg.target_slack_m or 20) or 0)
+  -- Once near enough, the same car stays in reach for a while (asked_ms), as far as a fast car gets since then: when the seat was
+  -- not free yet on the server the player drove on, every later claim was too far away, and the game put them out of an empty car.
+  -- Only a request from near by counts anew: a far one never keeps a car in reach for a player who stayed behind.
+  local near = cfg.board_distance_m + (target and math.max(0, cfg.target_slack_m or 60) or 0)
+  local reach, now, before = near, msix.time.now_ms(), asked[id]
+  if target and before and before.vehicle_id == target and before.generation == generation and now - before.near_ms < asked_ms then
+    reach = near + asked_mps * (now - before.near_ms) / 1000
+  end
   local best, best_d, best_seat, named_d
   for _, v in ipairs(msix.vehicles.spawned()) do
     if v.location.world == instance and (not target or (v.vehicle_id == target and tostring(v.generation) == generation)) then
       local dx, dy, dz = v.location.x - p.x, v.location.y - p.y, v.location.z - p.z
       local d = math.sqrt(dx * dx + dy * dy + dz * dz)
-      if target then named_d = d end
+      if target then
+        named_d = d
+        if d <= near then asked[id] = {vehicle_id = target, generation = generation, near_ms = now} end
+      end
       local seat
       if wanted then
         if v.seats[wanted + 1] == false then seat = wanted end
@@ -229,6 +245,7 @@ msix.commands.register("getin", "getin <session> [seat]", function(args)
   end
   if not best then error("not-found: no vehicle with a free seat nearby", 0) end
   msix.vehicles.enter({vehicle_id = best.vehicle_id, generation = best.generation, character_id = id, seat = best_seat})
+  asked[id] = nil
   return string.format("seated %d %s", best_seat, best.vehicle_id)
 end)
 
