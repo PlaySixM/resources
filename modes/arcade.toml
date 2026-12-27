@@ -1,0 +1,95 @@
+# Built-in mode "arcade": SixM Arcade. A lobby and nothing else in the open world: players pick a minigame, play it on a
+# stage of their own and come back. No mod menu, stars, police, people on the street or cars.
+# Docs: PlaySixM/docs: developers/arcade.md, developers/server-modes.md.
+[mode]
+name = "arcade"
+description = "SixM Arcade: a lobby full of minigames for up to 12 players each, with AI players in the free places"
+extends = "freeroam"
+
+[gameplay]
+duplicate_login = "replace"  # back after a crash at once: the match keeps the place for a while
+
+[menu]
+own_car = false  # a minigame brings its own cars
+
+[resources]
+"start+" = ["arcade.core"]
+"start-" = ["vehicles.freeroam"]
+
+[player_commands]
+"allowed+" = ["arcade"]
+"allowed-" = ["spawncar", "dv", "getin", "getout", "vehicle", "repair-car", "lock-car", "unlock-car"]
+
+[grants]
+"arcade.core" = ["sixm.arena", "sixm.ui.send", "ui.methods", "ui.events", "commands.register", "sessions.read", "store", "timers"]
+
+# The switch: without it no client is offered arenas and msix.arena.supported says no.
+[arena]
+enabled = true
+max_arenas = 24             # matches at one time (1-64)
+max_ai = 48                 # AI players in all of them together (0-128)
+
+[listing]
+mode = "arcade"
+
+# No [menu]: players have no mod menu, staff keep theirs for moderation (PlaySixM/docs: developers/menu-policy.md). mode = "off" takes
+# it from staff as well, and the player list with it.
+
+# Nobody hurts anybody in the lobby. In an arena its own rules say who does (msix.arena.rules), whatever stands here; combat
+# itself has to be on for that.
+[combat]
+enabled = true
+pvp = false
+teleport_protection_s = 5   # after coming back from a match
+
+[combat.loot]
+enabled = false
+
+[combat.wanted]
+share = false
+vehicle = false
+
+# One time, one weather. An arena may have its own (msix.arena.open).
+[world]
+start_hour = 18
+start_minute = 30
+time_frozen = true
+weather = "clear"
+
+# Whatever the rest of gameplay.toml brings: nobody on the street, no weather that changes.
+[population]
+enabled = false
+
+[world.dynamic_weather]
+enabled = false
+
+[world.density]
+traffic = 0.0
+pedestrians = 0.0
+
+[world.capabilities]
+clock = true
+density_channels = ["traffic", "pedestrians"]
+weathers = ["clear", "sunny", "scattered_clouds", "clouds", "haze", "overcast", "rain", "thunder", "fog"]
+
+[client.world]
+wanted_level = false
+police_dispatch = false
+ambient_vehicles = false
+ambient_peds = false
+
+[client.menu]
+sections = ["players", "chat", "voice", "controls", "server_info"]
+
+[client.hud]
+hide = ["money", "wanted"]
+
+# The lobby is where SixM's joins are known to be safe, the marina's open quay. To move it, stand at the new place, send the
+# player command "where" and write this into gameplay.toml, once for each spot (about 2 m apart, 4 or more):
+# [[vitals.spawn_points]]
+# name = "lobby.1"
+# x = 0.0
+# y = 0.0
+# z = 0.0
+# heading = 0.0
+# join = true
