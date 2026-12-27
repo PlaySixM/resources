@@ -1,6 +1,6 @@
--- Tests of vehicles.freeroam: sixm-server --test-resource server/examples/vehicles.freeroam
+-- Tests of vehicles.freeroam: sixm-server --test-resource resources/vehicles.freeroam
 --
--- 0.2.41.1 (owner report: "when I get into someone else's car who left, or a random unlocked super car on the street,
+-- 0.2.41.1 (player report: "when I get into someone else's car who left, or a random unlocked super car on the street,
 -- it instantly despawns"): a car another player drives is no longer its spawner's one car, so the spawner's next
 -- spawncar or dv never takes it away; and a spawned car is not bound to its spawner (it stays when they leave).
 
@@ -203,4 +203,60 @@ test("getin naming a car that moved off: found within the slack, otherwise the d
   -- Unnamed, the reach is board_distance_m as before.
   ok, r = s:try_command("getin", {"s1"})
   test.ok(not ok and r:find("no vehicle with a free seat nearby", 1, true), r)
+end)
+
+-- Player reports (thrown out of a car nobody sits in): the driver's seat was still another player's on the
+-- server at the first try, the player drove on, and every later try was refused for the distance.
+test("getin: a car the player was near enough to stays in reach while its game keeps asking", function(s)
+  local w = services(s)
+  local car = w.add("c9", "super", {x = 3, y = 0, z = 0, heading = 0, world = ""})
+  w.sit("c2", car.vehicle_id, 0)
+  local ok, err = s:try_command("getin", {"s1", "0", car.vehicle_id, car.generation})
+  test.ok(not ok and err:find("free seat", 1, true), err)
+  w.poses.s1.x = 300
+  s:advance(3000)
+  ok = s:try_command("getin", {"s1", "0", car.vehicle_id, car.generation})
+  test.ok(not ok, "never into a seat another player holds")
+  w.out("c2")
+  local other = w.add("c9", "super", {x = 3, y = 0, z = 0, heading = 0, world = ""})
+  ok = s:try_command("getin", {"s1", "0", other.vehicle_id, other.generation})
+  test.ok(not ok, "not a car the player was never near")
+  s:advance(3000)
+  local r
+  ok, r = s:try_command("getin", {"s1", "0", car.vehicle_id, car.generation})
+  test.ok(ok and r == "seated 0 " .. car.vehicle_id, r)
+end)
+
+test("getin: asking again and again does not bring a far car nearer", function(s)
+  local w = services(s)
+  local car = w.add("c9", "super", {x = 3, y = 0, z = 0, heading = 0, world = ""})
+  w.sit("c2", car.vehicle_id, 0)
+  s:try_command("getin", {"s1", "0", car.vehicle_id, car.generation})
+  w.poses.s1.x = 5000
+  for _ = 1, 4 do
+    s:advance(10000)
+    s:try_command("getin", {"s1", "0", car.vehicle_id, car.generation})
+  end
+  w.out("c2")
+  local ok, err = s:try_command("getin", {"s1", "0", car.vehicle_id, car.generation})
+  test.ok(not ok and err:find("4997 m from you on the server", 1, true), err)
+end)
+
+test("getin: forgotten once the player's game stopped asking", function(s)
+  local w = services(s)
+  local car = w.add("c9", "super", {x = 3, y = 0, z = 0, heading = 0, world = ""})
+  w.sit("c2", car.vehicle_id, 0)
+  s:try_command("getin", {"s1", "0", car.vehicle_id, car.generation})
+  w.out("c2")
+  w.poses.s1.x = 300
+  s:advance(31000)
+  local ok, err = s:try_command("getin", {"s1", "0", car.vehicle_id, car.generation})
+  test.ok(not ok and err:find("297 m from you on the server", 1, true), err)
+end)
+
+test("getin naming a car: a late try finds it as far as a slow connection lets it get", function(s)
+  local w = services(s)
+  local car = w.add("c9", "super", {x = 55, y = 0, z = 0, heading = 0, world = ""})
+  local ok, r = s:try_command("getin", {"s1", "0", car.vehicle_id, car.generation})
+  test.ok(ok and r == "seated 0 " .. car.vehicle_id, r)
 end)

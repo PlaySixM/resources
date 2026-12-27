@@ -11,6 +11,9 @@ extends = "freeroam"
 # first) instead of being refused while the old one waits out its 60 s of silence.
 duplicate_login = "replace"
 
+[menu]
+own_car = false  # cars here are bought, stolen or the player's personal vehicle; the spawner is for staff
+
 [resources]
 "start+" = ["online.progression", "online.activities", "online.races", "online.missions", "online.sessions", "online.homes", "online.garage", "online.creator", "online.social", "online.minigolf", "online.pool", "online.property", "online.furniture", "online.bank", "online.street", "online.jobs.taxi", "online.robberies", "online.dealer",
           "online.jobs.courier", "online.business", "online.city", "online.underworld", "online.messages", "online.texts"]

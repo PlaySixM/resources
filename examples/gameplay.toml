@@ -57,6 +57,11 @@
 # "location" is an operator console command and is not listed. example.shop and example.board are
 # used from their pages, not from the chat. Under mode = "roleplay" the roleplay commands are
 # already allowed; roleplay.chat's "chat" replaces online.chat's lobby chat there.
+# The mod menu (F8) is for staff from 0.2.48. This line lets every player still spawn, lock and repair their own car.
+# mode = "everyone" gives them the whole mod menu. A server older than 0.2.48 does not know own_car: leave it out there.
+[menu]
+own_car = true
+
 [player_commands]
 allowed = ["chat", "players", "player-list", "voice-state",
            "heal-self", "repair-car", "lock-car", "unlock-car",

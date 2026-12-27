@@ -20,6 +20,11 @@ allowed = ["characters", "character-create", "character-select", "character-menu
            "player-list", "voice-state", "chat", "players"]
 no_session = []
 
+# Your own car is what this mode is about: spawning, locking and repairing it is for every player. The rest of the mod menu
+# (teleport, health, weapons ...) is for staff, as on every server without a [menu] mode (PlaySixM/docs: developers/menu-policy.md).
+[menu]
+own_car = true
+
 [grants]
 "gameplay.characters" = ["sessions.read", "sessions.manage", "characters.manage", "characters.data", "commands.register"]
 "gameplay.lifecycle" = ["vitals.read", "vitals.manage", "timers"]
