@@ -41,6 +41,13 @@ no_session = ["apartments"]
 "roleplay.core" = ["sessions.read", "characters.read", "characters.data", "economy.read", "economy.transfer", "economy.admin", "inventory.read", "inventory.manage", "players.notify", "commands.register"]
 "roleplay.chat" = ["sessions.read", "characters.read", "world.read", "instances.read", "sixm.ui.send", "sixm.players.status", "commands.register"]
 "roleplay.jobs" = ["sessions.read", "characters.data", "economy.admin", "sixm.players.status", "sixm.players.permissions", "players.notify", "store", "commands.register"]
+# When [resources] "start+" = ["roleplay.work"] adds it (PlaySixM/docs: developers/roleplay.md).
+"roleplay.work" = ["sessions.read", "sixm.players.control", "sixm.ui.send", "players.notify", "world.read", "instances.read", "vehicles.read",
+                   "vehicles.manage", "vitals.read", "vitals.manage", "economy.read", "economy.transfer", "economy.admin", "store", "timers",
+                   "commands.register"]
+
+# When "start+" adds it (PlaySixM/docs: developers/roleplay.md).
+"roleplay.radio" = ["sixm.voice", "players.notify"]
 
 # Players choose a character after joining (the character page); a new account gets one first.
 [resource_config."gameplay.characters"]

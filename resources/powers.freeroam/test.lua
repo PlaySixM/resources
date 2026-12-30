@@ -46,7 +46,7 @@ end)
 test("the page: shows the heroes, changes hero and trail, switches the powers off and on", function(s)
   local w = world(s)
   local r = s:ui("powers.freeroam.state", {}, "s1")
-  test.ok(r.ok and not r.result.unavailable and r.result.on and #r.result.heroes == 4 and r.result.heroes[1].on, r.message)
+  test.ok(r.ok and not r.result.unavailable and r.result.on and #r.result.heroes == 5 and r.result.heroes[1].on, r.message)
   r = s:ui("powers.freeroam.choose", {what = "titan"}, "s1")
   test.ok(r.ok, r.message)
   test.eq(r.result.text, "Titan, trail: ember")
@@ -60,6 +60,15 @@ test("the page: shows the heroes, changes hero and trail, switches the powers of
   r = s:ui("powers.freeroam.choose", {what = "off"}, "s1")
   test.eq({r.result.on, r.result.text, w.revoked}, {false, "Powers off", 1})
   test.eq(s:ui("powers.freeroam.choose", {what = "laser"}, "s1").code, "invalid")
+end)
+
+test("a hero's glow goes along with the powers; the others have none", function(s)
+  local w = world(s)
+  test.eq(w.last().glow, nil)
+  local heroes = s:ui("powers.freeroam.state", {}, "s1").result.heroes
+  local last = heroes[#heroes]  -- its name stands in config.toml and nowhere else
+  test.eq(s:command("hero", {"s1", last.id}), last.name .. ", trail: none")
+  test.eq({w.last().glow, w.last().powers[3], #w.last().powers}, {"2BE07A", "bolt", 8})
 end)
 
 test("the command does the same and keeps the choice for the character", function(s)

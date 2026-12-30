@@ -151,17 +151,33 @@ msix.commands.register("fire", "fire <player>", function(args)
   return target.name .. " no longer works for " .. j.label
 end)
 
+-- salaries_from_account: the job pays, from its fines and what its boss put aside; an empty account pays nothing.
+local function funded(id, j, salary, n)
+  if cfg.salaries_from_account ~= true then return true end
+  return (pcall(msix.economy.take, {owner = {kind = "job", id = j.job}, currency = currency, amount = salary, kind = "bank",
+                                    reason = "salary", request_key = "salary-from:" .. id .. ":" .. n}))
+end
+
 -- Salaries: every pay_interval_s, to everyone on duty; a request key per payment.
 msix.timer.every(pay_s * 1000, function()
   for id, session in pairs(duty) do
     remember(id, true)
     local j = job_of(id)
     local salary = j and jobs[j.job].grades[j.grade].salary or 0
-    if salary > 0 then
-      local n = msix.store.incr("paid:" .. id)
+    local n = salary > 0 and msix.store.incr("paid:" .. id)
+    if n and not funded(id, j, salary, n) then
+      notify(session, "No salary: " .. j.label .. " has no money for it")
+    elseif n then
       local ok, err = pcall(msix.economy.grant, {character_id = id, currency = currency, amount = salary, kind = "bank",
                                                  reason = "salary: " .. j.job, request_key = "salary:" .. id .. ":" .. n})
-      if ok then notify(session, "Salary: " .. core("format_money", salary)) else msix.log.warn("salary for", id, "failed:", err) end
+      if ok then notify(session, "Salary: " .. core("format_money", salary))
+      else
+        msix.log.warn("salary for", id, "failed:", err)
+        if cfg.salaries_from_account == true then  -- the job gets its money back
+          pcall(msix.economy.grant, {owner = {kind = "job", id = j.job}, currency = currency, amount = salary, kind = "bank",
+                                     reason = "salary returned", request_key = "salary-back:" .. id .. ":" .. n})
+        end
+      end
     end
   end
 end)

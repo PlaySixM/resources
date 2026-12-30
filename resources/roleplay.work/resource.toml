@@ -1,0 +1,14 @@
+[resource]
+id = "roleplay.work"
+name = "Roleplay work"
+version = "1.0.0"
+description = "What the jobs of roleplay.jobs do on duty: police (cuff, arrest, fine), paramedics (revive), mechanics (fix), taxi (meter), and bills other players accept."
+authors = ["SixM"]
+scripts = ["main.lua"]
+config = "config.toml"
+permissions = ["sessions.read", "sixm.players.control", "sixm.ui.send", "players.notify", "world.read", "instances.read", "vehicles.read", "vehicles.manage",
+               "vitals.read", "vitals.manage", "economy.read", "economy.transfer", "economy.admin", "store", "timers", "commands.register"]
+
+[dependencies]
+"roleplay.core" = "^1.0"
+"roleplay.jobs" = "^1.0"

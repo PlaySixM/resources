@@ -6,7 +6,8 @@ cooldown_ms = 1000           # between two choices of one player
 costumes = true              # heroes wear their costume; false on a server whose own clothes system sends online.look (online.creator)
 costume = "men"              # the costume before a player picks one: "men", "women" (on the other body the game puts the same costume made for it), "own"
 
-# The heroes on the page, in this order. powers: "flight", "jump", "strength", "heat_vision" (the server's [powers] allow still decides).
+# The heroes on the page, in this order. powers: "flight", "jump", "strength", "heat_vision", "bolt", "ward", "cage", "gate",
+# "storm", "banish" (the server's [powers] allow still decides). glow: the colour of the last six, "RRGGBB".
 # look: the trail before the player picks one: none, sky, ember, storm. flight_mps 5-80, jump_m 2-60.
 # men, women: the costume, {slot = "item"}. Other clothes come off under it.
 [[heroes]]
@@ -56,6 +57,21 @@ jump_m = 15
 # Coral suit, black boots, red and black visor.
 men = {coveralls = "92597120", gloves = "C38A5104", shoes = "C906E1C8", glasses = "CFC2D5D6"}
 women = {coveralls = "C2928429", gloves = "CE56A329", shoes = "F4F941C2", glasses = "429C2EAD"}
+
+# The id and the name of this hero stand here and nowhere else.
+[[heroes]]
+id = "drdoom"
+name = "Dr Doom"
+note = "Lightning, a ward, a cage of light, a gate, a storm"
+powers = ["flight", "strength", "bolt", "ward", "cage", "gate", "storm", "banish"]
+look = "none"
+glow = "2BE07A"
+flight_mps = 30
+jump_m = 15
+# Green hoodie, grey trousers and boots, black gloves, metallic hockey mask: the nearest the game has. It has no cloak, no
+# plate armour and no metal face to wear.
+men = {hoodies = "AA41DEF9", trousers = "C5D05A09", gloves = "C38A5104", shoes = "0284D4C7", masks = "8ECBB36F"}
+women = {hoodies = "CD1606E4", trousers = "2C620EFA", gloves = "CE56A329", shoes = "E3231E16", masks = "3BFC95AE"}
 
 # What somebody who takes a costume off puts on (a story character has no other clothes to go back to).
 [own_clothes]

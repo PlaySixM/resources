@@ -1,0 +1,17 @@
+[resource]
+id = "example.chase"
+name = "Stolen car (example)"
+version = "1.0.0"
+description = "A stolen car chase: a car with a person at the wheel drives about near the player, flees from the player who comes close, and is caught when the player takes the wheel (PlaySixM/docs: developers/npc-drivers.md)."
+authors = ["SixM"]
+scripts = ["main.lua"]
+config = "config.toml"
+permissions = ["commands.register", "world.read", "sixm.npcs", "players.notify"]
+
+# gameplay.toml:
+#   [population]
+#   drivers = 8
+#   [grants]
+#   "example.chase" = ["commands.register", "world.read", "sixm.npcs", "players.notify"]
+#   [player_commands]
+#   allowed = [..., "chase", "chase-stop"]

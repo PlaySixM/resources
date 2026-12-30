@@ -8,6 +8,7 @@ pay_interval_s = 600
 duty_resume_s = 1800          # after a server restart players are still on duty when they return within this long (0: never)
 staff_roles = ["owner", "admin"]
 manage_permission = "roleplay.jobs.manage"
+salaries_from_account = false # true: a job pays its salaries from its own account (fines go there, see roleplay.work); empty pays nothing
 
 [[jobs]]
 id = "police"

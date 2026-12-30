@@ -45,6 +45,7 @@ for _, h in ipairs(tab(cfg.heroes)) do
      type(h.powers) == "table" and #h.powers > 0 then
     local e = {id = h.id, name = tostring(h.name or h.id), note = tostring(h.note or ""), powers = h.powers, look = looks[h.look] and h.look or "none",
                men = costume_of(h.men), women = costume_of(h.women),
+               glow = type(h.glow) == "string" and h.glow:match("^%x%x%x%x%x%x$") or nil,
                flight = num(h.flight_mps, 45, 5, MAX_MPS), jump = num(h.jump_m, 15, 2, MAX_JUMP)}
     heroes[#heroes + 1], by_id[e.id] = e, e
   else
@@ -70,7 +71,7 @@ local function give(session)
     return true
   end
   local k = s.boost and now() < s.boost and speed or 1
-  return msix.powers.grant({session = session, powers = h.powers, look = s.look or h.look, flight_mps = math.min(MAX_MPS, h.flight * k), jump_m = math.min(MAX_JUMP, h.jump * k)})
+  return msix.powers.grant({session = session, powers = h.powers, look = s.look or h.look, flight_mps = math.min(MAX_MPS, h.flight * k), jump_m = math.min(MAX_JUMP, h.jump * k), glow = h.glow})
 end
 local function save(s)
   if s.character_id then pcall(msix.store.set, "c:" .. s.character_id, {hero = s.hero, look = s.look, on = s.on, cut = s.cut}) end

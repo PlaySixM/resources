@@ -1,0 +1,30 @@
+# The work of roleplay.jobs' jobs. Money is in cents and only ever moves between players and a job's account: nothing here
+# makes new money. Change values in gameplay.toml under [resource_config."roleplay.work"].
+currency = "USD"
+reach_m = 4                   # how near an officer, a paramedic or a mechanic must stand
+
+# Which jobs of roleplay.jobs do what.
+police = ["police"]
+medics = ["ems"]
+mechanics = ["mechanic"]
+drivers = ["taxi"]
+
+max_cuff_min = 15             # handcuffs open by themselves after this long
+max_fine = 100000             # $1,000.00 a fine, from the player's bank to the job's account; 0 turns /fine off
+fine_every_s = 60             # one player is fined at most this often
+max_bill = 500000             # $5,000.00; a bill is paid only when the other player accepts it
+bill_timeout_s = 120
+fare_base = 500               # the taxi meter: $5.00, and $3.00 a kilometre
+fare_per_km = 300
+
+# With [vitals] on_death = "downed" (PlaySixM/docs: developers/roleplay.md) an injured player waits for a paramedic.
+revive_health = 100
+bleedout_s = 300              # then the hospital, when a paramedic is on duty; keep [combat] respawn_fallback_s above it
+alone_s = 10                  # and this soon when none is
+hospital = "spawn.default"    # a [[vitals.spawn_points]] name
+
+max_jail_min = 10
+# /arrest needs a place for the cells; without one it says so. release: where they leave (without it: they stay where they are).
+#   [resource_config."roleplay.work"]
+#   jail = {x = 100.0, y = 200.0, z = 12.0, heading = 0.0, radius_m = 20}
+#   release = {x = 130.0, y = 200.0, z = 12.0, heading = 90.0}
