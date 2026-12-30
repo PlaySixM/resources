@@ -1,0 +1,28 @@
+name: Sign-off
+# Every commit says that its author may share it: git commit -s. Reads the commits only, never runs a line of the change.
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  signoff:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Look for Signed-off-by in every commit
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          [ "$AUTHOR" = "dependabot[bot]" ] && exit 0
+          bad=0
+          for c in $(git rev-list --no-merges "$BASE..$HEAD"); do
+            git show -s --format=%B "$c" | grep -qE '^Signed-off-by: .+ <.+@.+>' || { echo "${c:0:8} is not signed off: git commit --amend -s, or git rebase --signoff for several"; bad=1; }
+          done
+          exit $bad

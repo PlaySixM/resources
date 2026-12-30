@@ -17,4 +17,4 @@ real server or in game. -->
 - [ ] Examples use made-up names, ids and documentation addresses (203.0.113.x).
 - [ ] Docs updated if behaviour or a command changed.
 - [ ] Any new dependency is named with its origin, version and licence.
-- [ ] I have signed the [CLA](https://github.com/PlaySixM/resources/blob/main/CLA.md) (the CLA check asks on your first pull request).
+- [ ] Every commit is signed off (`git commit -s`): I may share this under the licence of this repository.
