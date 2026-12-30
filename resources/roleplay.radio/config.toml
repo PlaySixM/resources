@@ -1,0 +1,8 @@
+# Change values in gameplay.toml under [resource_config."roleplay.radio"].
+silent = []       # job ids without a radio, for example ["taxi"]
+
+# Jobs that share one channel. A job that is not here has a channel of its own, named like the job.
+#   [resource_config."roleplay.radio".channels]
+#   police = "emergency"
+#   ems = "emergency"
+[channels]

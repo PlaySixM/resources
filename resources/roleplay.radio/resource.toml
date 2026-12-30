@@ -1,0 +1,12 @@
+[resource]
+id = "roleplay.radio"
+name = "Job radio"
+version = "1.0.0"
+description = "Every job of roleplay.jobs gets a radio channel: on duty, a player hears colleagues wherever they are and talks to them with the radio key."
+authors = ["SixM"]
+scripts = ["main.lua"]
+config = "config.toml"
+permissions = ["sixm.voice", "players.notify"]
+
+[dependencies]
+"roleplay.jobs" = "^1.0"

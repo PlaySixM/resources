@@ -1,0 +1,7 @@
+# Settings of example.chase (msix.config).
+vehicle = "65A46D35B8A9CFAD"     # a name of your vehicle list, or 16 hex digits
+driver = "2D0764B63AE0CB7E"      # a person model
+ahead_m = 60.0                   # the car appears this far in front of the player...
+flee_at_m = 45.0                 # ...and flees once the player is this near
+flee_speed = 30.0                # m/s
+max_chase_s = 600

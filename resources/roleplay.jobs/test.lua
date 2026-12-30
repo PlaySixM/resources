@@ -35,6 +35,43 @@ test("staff hire; the player goes on duty and is paid per interval", function(s)
   test.eq(s:messages({kind = "notify", to = "s2"})[1].text, "You were hired: Police, Officer")
 end)
 
+test("salaries_from_account: the job's account pays, and an empty one pays nothing", function(s)
+  local w = world(s)
+  local account = 40000
+  s:config({salaries_from_account = true})
+  s:stub("economy.take", function(q)
+    test.eq(q.owner, {kind = "job", id = "police"})
+    if account < q.amount then error("insufficient-funds: no", 0) end
+    account = account - q.amount
+    return {}
+  end, "economy.admin")
+  s:command("hire", {"s1", "Bo", "police", "2"})
+  s:command("duty", {"s2"})
+  s:advance(test.config.pay_interval_s * 2000)
+  test.eq(#w.paid, 1, "one salary was in the account")
+  local said = s:messages({kind = "notify", to = "s2"})
+  test.eq(said[#said].text, "No salary: Police has no money for it")
+end)
+
+test("a salary that cannot be paid out goes back to the job", function(s)
+  world(s)
+  local account, back = 40000, {}
+  s:config({salaries_from_account = true})
+  s:stub("economy.take", function(q) account = account - q.amount return {} end, "economy.admin")
+  s:stub("economy.grant", function(q)
+    if q.character_id then error("the bank is closed", 0) end
+    back[#back + 1] = q
+    account = account + q.amount
+    return {}
+  end, "economy.admin")
+  s:command("hire", {"s1", "Bo", "police", "2"})
+  s:command("duty", {"s2"})
+  s:advance(test.config.pay_interval_s * 1000)
+  test.eq(#back, 1)
+  test.eq(back[1].owner, {kind = "job", id = "police"})
+  test.eq(account, 40000)
+end)
+
 test("a boss manages only their own job", function(s)
   world(s)
   s:command("hire", {"s1", "Bo", "taxi", "2"}) -- Bo is the taxi dispatcher (boss)

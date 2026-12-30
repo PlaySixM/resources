@@ -17,7 +17,7 @@ extends = "freeroam"
 # The switch: without it no client offers powers and no resource can grant them.
 [powers]
 enabled = true
-allow = ["flight", "jump", "strength", "heat_vision"]  # a power not in this list is off on this server, whatever a resource grants
+allow = ["flight", "jump", "strength", "heat_vision", "bolt", "ward", "cage", "gate", "storm", "banish"]  # a power not in this list is off on this server, whatever a resource grants
 safe_spawn_m = 60           # no strength or heat vision within this of the spawn and the respawn points (0: everywhere)
 # [[powers.safe]]           # more places without it
 # x = 0.0
@@ -41,6 +41,17 @@ cars = true                 # a car burns after 1.5 s in the beam: fire, no expl
 damage = 12                 # to a player, for each second in the beam (0-200)
 damage_people = 40
 
+[powers.hex]                # bolt, ward, cage, gate, storm, banish
+players = true              # bolt and storm can hurt players (the same ones strength may hit)
+people = true
+cars = true
+cage_players = false        # true: a cage holds players too
+damage = 20                 # a bolt, to a player; what it jumps on to takes less
+damage_people = 50
+damage_cars = 120
+ward = 150                  # what a ward takes before it breaks (10-2000)
+gate_m = 150                # how far a gate goes (20-150)
+
 [listing]
 mode = "freeroam"
 
@@ -63,8 +74,10 @@ ped_recycle_m = 110
 car_area_m = 190
 parked_area_m = 160
 car_recycle_m = 215
-viewer_peds = 32
-viewer_cars = 32
+# The most people and cars of the server's street one game shows at a time (0 to 32). A game draws every one of them, so this is
+# what decides how heavy the street is on a player's PC, not peds_per_area: 32 and 32 is a full street and a heavy one.
+viewer_peds = 16
+viewer_cars = 16
 persistent = true
 world_peds = 10000
 world_cars = 4000
